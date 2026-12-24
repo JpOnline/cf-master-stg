@@ -1,0 +1,207 @@
+@font-face {
+  font-family: "Host Grotesk";
+  src: url("../fontes/host-grotesk-latin.woff2") format("woff2");
+  font-weight: 400 600;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --tinta: #101418;
+  --apagado: #56616a;
+  --link: #0f6f9c;
+  --margem: clamp(20px, 3vw, 40px);
+}
+
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--tinta);
+  font: 17px/1.5 "Host Grotesk", system-ui, sans-serif;
+  overflow-x: clip;
+}
+a { color: inherit; text-decoration: none; }
+a:hover { color: var(--link); }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 4px; }
+img { display: block; max-width: 100%; }
+
+/* ---------- Abertura ---------- */
+.abertura {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  min-height: 520px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Cada desenho ocupa um lado; os dois se misturam no meio (a transição é feita em js/fundo.js). */
+.abertura canvas {
+  position: absolute;
+  top: 0;
+  width: 66%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity .32s ease;
+}
+.abertura canvas.visivel { opacity: 1; }
+#lado-luciane { left: 0; }
+#lado-joao { right: 0; }
+
+.abertura nav,
+.abertura .nomes {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 20px var(--margem);
+  font-weight: 500;
+}
+.abertura nav { justify-content: flex-end; gap: 6px; }
+.abertura .nomes { justify-content: space-between; font-size: 18px; }
+/* Fundo claro atrás dos textos pequenos: qualquer animação pode passar por baixo. */
+.abertura nav a,
+.abertura .nomes span {
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / .86);
+}
+.abertura nav a:last-child,
+.abertura .nomes span:last-child { margin-right: -14px; }
+.abertura .nomes span:first-child { margin-left: -14px; }
+
+.abertura h1 {
+  position: relative;
+  margin: 0;
+  padding: 0 var(--margem);
+  font-size: min(22vw, 46vh);
+  font-weight: 600;
+  line-height: .86;
+  letter-spacing: -.042em;
+  text-align: center;
+  pointer-events: none;
+}
+
+#trocar {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / .86);
+  color: var(--tinta);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+#trocar:hover { color: var(--link); }
+#trocar svg { transition: transform .4s cubic-bezier(.2, .7, .2, 1); }
+#trocar:hover svg { transform: rotate(90deg); }
+
+/* ---------- Projetos ---------- */
+.projetos {
+  padding: var(--margem);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+  gap: clamp(36px, 4vw, 56px) clamp(16px, 2vw, 28px);
+}
+.palco {
+  height: clamp(460px, 50vw, 680px);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.projetos h2 {
+  margin: 18px 0 0;
+  font-size: clamp(24px, 2.4vw, 32px);
+  font-weight: 500;
+  letter-spacing: -.025em;
+  line-height: 1.2;
+}
+.projeto { display: block; }
+.celular, .navegador { transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
+a.projeto:hover .celular, a.projeto:hover .navegador { transform: translateY(-10px); }
+
+.celular {
+  width: clamp(188px, 20vw, 262px);
+  padding: 7px;
+  background: var(--tinta);
+  border-radius: 34px;
+}
+.celular img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 360 / 811;
+  object-fit: cover;
+  object-position: top;
+  border-radius: 27px;
+}
+.navegador { width: 84%; border-radius: 12px; overflow: hidden; background: var(--tinta); }
+.navegador::before {
+  content: "";
+  display: block;
+  height: 28px;
+  background: radial-gradient(circle, #6b767e 4px, transparent 4.5px) 10px 0 / 15px 28px no-repeat,
+              radial-gradient(circle, #6b767e 4px, transparent 4.5px) 25px 0 / 15px 28px no-repeat,
+              radial-gradient(circle, #6b767e 4px, transparent 4.5px) 40px 0 / 15px 28px no-repeat;
+}
+.navegador img { width: 100%; height: auto; }
+.palco.largo { height: clamp(340px, 50vw, 680px); }
+
+/* ---------- Direcionamento para os jogos ---------- */
+.jogos { padding: clamp(28px, 4vw, 56px) var(--margem); }
+.jogos a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 22px 0;
+  border: solid var(--tinta);
+  border-width: 1px 0;
+  font-size: 20px;
+  font-weight: 500;
+}
+.jogos svg { flex: none; transition: transform .3s ease; }
+.jogos a:hover svg { transform: translateX(8px); }
+
+/* ---------- Contato ---------- */
+footer {
+  padding: clamp(28px, 4vw, 56px) var(--margem) 40px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 24px 48px;
+}
+footer strong { display: block; font-weight: 500; }
+footer a { display: inline-block; padding: 8px 0; color: var(--link); overflow-wrap: anywhere; }
+footer a:hover { text-decoration: underline; }
+
+/* ---------- Área de jogos (/fun) ---------- */
+.marca { display: inline-block; margin: 20px var(--margem); padding: 10px 0; font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
+.titulo {
+  margin: clamp(28px, 5vw, 72px) var(--margem) 0;
+  font-size: clamp(48px, 9vw, 120px);
+  font-weight: 600;
+  line-height: .95;
+  letter-spacing: -.04em;
+}
+.lista-jogos { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); padding-top: clamp(32px, 4vw, 56px); padding-bottom: 72px; }
+.lista-jogos .palco { height: clamp(440px, 44vw, 560px); }
+.lista-jogos .celular { width: clamp(180px, 17vw, 212px); }
+.lista-jogos .ilustracao { width: 100%; height: 100%; object-fit: contain; }
+.lista-jogos small { display: block; font-size: 16px; color: var(--apagado); }
+
+@media (max-width: 640px) {
+  .abertura h1 { font-size: 36vw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before { transition: none !important; }
+}
