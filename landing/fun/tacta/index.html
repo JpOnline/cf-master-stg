@@ -1,0 +1,2569 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#15171c" />
+    <link rel="icon" href="data:," />
+    <title>Placar Tacta</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #eef0f3;
+        --surface: #ffffff;
+        --surface-2: #f2f4f7;
+        --text: #171a20;
+        --muted: #626a78;
+        --border: #dde1e8;
+        --btn-bg: #eef1f5;
+        --btn-bg-active: #dde4ee;
+        --btn-text: #171a20;
+        --primary: #008cf0; /* Azul das cartas do Tacta */
+        --primary-text: #ffffff;
+        --focus: #3228be; /* Roxo das cartas do Tacta */
+        --danger: #c62828;
+        --danger-bg: #fdecec;
+        --track: #e3e7ee;
+        --star: #e6a03c; /* Laranja das cartas do Tacta */
+        --sheet-bg: #ffffff;
+        --overlay: rgba(12, 14, 20, 0.48);
+        --shadow: 0 -12px 40px rgba(10, 14, 24, 0.22);
+        --alarm: #fa141e; /* Vermelho das cartas do Tacta */
+        --inverted: #3228be; /* Roxo das cartas: cor do modo invertido */
+        --inverted-frame: #3228be;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0e1014;
+          --surface: #15171c;
+          --surface-2: #1c1f26;
+          --text: #f2f4f8;
+          --muted: #a3abb9;
+          --border: #2a2e38;
+          --btn-bg: #232733;
+          --btn-bg-active: #303747;
+          --btn-text: #f2f4f8;
+          --primary: #008cf0; /* Azul das cartas do Tacta */
+          --focus: #008cf0;
+          --danger: #ff7a72;
+          --danger-bg: #3a1d1d;
+          --track: #2a2e38;
+          --star: #e6a03c; /* Laranja das cartas do Tacta */
+          --sheet-bg: #1a1d24;
+          --overlay: rgba(0, 0, 0, 0.62);
+          --shadow: 0 -12px 40px rgba(0, 0, 0, 0.55);
+          --inverted-frame: #8b84ff; /* Roxo clareado p/ a moldura no escuro */
+        }
+      }
+
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        overflow: hidden;
+        overscroll-behavior: none;
+        touch-action: manipulation;
+        -webkit-touch-callout: none;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        cursor: pointer;
+        touch-action: manipulation;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+      button:disabled { cursor: default; }
+
+      .app {
+        height: 100vh;
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        padding-left: env(safe-area-inset-left, 0px);
+        padding-right: env(safe-area-inset-right, 0px);
+      }
+
+      /* ---------- Cabeçalho ---------- */
+      .top {
+        flex: 0 0 auto;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+      }
+      .top-inner { max-width: 920px; margin: 0 auto; }
+      .header { padding: 6px 12px 2px; }
+      /* Sem título nem linha de última ação acima do cronômetro (o
+         nome já aparece no topo da tela): "Zerar tudo" no canto
+         esquerdo e Desfazer e Ajustes discretos à direita, na mesma
+         linha, para o timer ter a linha dele bem grande */
+      .header-line1 {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+      .header-line2 {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-top: 2px;
+      }
+      /* Cronômetro bem evidente, com pelo menos o dobro do tamanho que
+         tinha (92px; 84px no celular); pausar e reiniciar ficam
+         compactos à direita, sem crescer junto */
+      .timer {
+        flex: 0 1 auto;
+        min-width: 0;
+        padding: 2px 12px 4px 6px;
+        border-radius: 14px;
+        text-align: left;
+        line-height: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+      }
+      .timer-time {
+        font-size: 92px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .timer-status {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      /* Sem o texto "Pronto" embaixo do cronômetro: parado e pronto,
+         a linha some e o ranking sobe; os outros avisos (Contando,
+         Pausado, Tempo esgotado) continuam aparecendo aqui */
+      .timer-status:empty { display: none; }
+      /* Campo da última jogada, ao lado do botão de pausar: só o
+         número de pontos somados de uma vez (toques seguidos na mesma
+         cor), bem grande, no fundo da cor exata do jogador e com a
+         escrita sempre branca, como nas faixas. Sem o nome da cor e
+         sem a palavra "pontos": a cor já está identificada pelo fundo
+         e já se sabe que são pontos. Se na mesma jogada também
+         tiraram pontos dele, a contagem negativa aparece num
+         bloquinho ao lado da positiva. Sem jogada, fica neutro, com
+         um traço. */
+      .last-gain {
+        flex: 0 1 auto;
+        margin-left: auto;
+        min-width: 76px;
+        min-height: 64px;
+        padding: 6px 14px;
+        border-radius: 14px;
+        background: var(--btn-bg);
+        color: var(--muted);
+        text-align: center;
+        line-height: 1.15;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background-color 0.25s ease, color 0.25s ease;
+      }
+      .last-gain.has-gain { color: #ffffff; }
+      .last-gain-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+      }
+      /* Número de pontos somados ou tirados na jogada: é a única
+         informação do campo, então vai bem grande */
+      .last-gain-number {
+        font-size: 46px;
+        font-weight: 850;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        line-height: 1;
+        letter-spacing: -0.02em;
+      }
+      /* Bloquinho dos pontos negativos da jogada, ao lado da contagem
+         positiva: fundo esbranquiçado e escrita branca, como nas
+         pílulas das faixas; o número dele também vai grande */
+      .last-gain-loss {
+        padding: 2px 11px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.28);
+        color: #ffffff;
+        font-size: 32px;
+        font-weight: 850;
+        line-height: 1.15;
+        letter-spacing: -0.02em;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      /* Com as duas contagens lado a lado, os números encolhem um
+         pouco para o campo continuar cabendo ao lado do cronômetro */
+      .last-gain.has-both .last-gain-number { font-size: 34px; }
+      .last-gain.has-both .last-gain-loss { font-size: 27px; }
+      .last-gain-loss[hidden] { display: none; }
+      .last-gain.pop { animation: last-gain-pop 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+      @keyframes last-gain-pop {
+        0% { transform: scale(1.1); }
+        100% { transform: scale(1); }
+      }
+      .timer.is-expired { animation: alarm-flash 0.55s steps(1, end) infinite; }
+      .timer.is-expired .timer-time,
+      .timer.is-expired .timer-status { color: #ffffff; }
+      .timer.is-expired-quiet .timer-time { color: var(--alarm); }
+      .timer.is-expired-quiet .timer-status { color: var(--alarm); }
+      @keyframes alarm-flash {
+        0%, 55% { background: var(--alarm); }
+        56%, 100% { background: transparent; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .timer.is-expired { animation: none; background: var(--alarm); }
+      }
+
+      .icon-btn {
+        flex: 0 0 auto;
+        width: 40px;
+        height: 42px;
+        min-height: 40px;
+        border-radius: 12px;
+        background: var(--btn-bg);
+        color: var(--btn-text);
+        font-size: 17px;
+        font-weight: 700;
+        display: grid;
+        place-items: center;
+      }
+      .icon-btn:active { background: var(--btn-bg-active); transform: scale(0.96); }
+      .text-btn {
+        flex: 0 0 auto;
+        height: 36px;
+        min-height: 34px;
+        padding: 0 12px;
+        border-radius: 11px;
+        background: var(--btn-bg);
+        color: var(--btn-text);
+        font-size: 13.5px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .text-btn:active:not(:disabled) { background: var(--btn-bg-active); transform: scale(0.97); }
+      .text-btn:disabled { opacity: 0.38; }
+      /* "Zerar tudo" fora dos Ajustes, no outro canto da linha do
+         Desfazer e Ajustes: mesmo tamanho discreto, com o tom de
+         perigo para não ser confundido com os outros dois */
+      .zero-all-btn {
+        margin-right: auto;
+        background: var(--danger-bg);
+        color: var(--danger);
+      }
+      .zero-all-btn:active { background: var(--danger-bg); filter: brightness(0.96); }
+
+      /* ---------- Modo invertido (menos pontos vence) ---------- */
+      /* Botão na linha do Zerar tudo/Desfazer/Ajustes: desligado é
+         discreto como os outros; ligado fica cheio no roxo das
+         cartas, com escrita branca */
+      .invert-btn[aria-pressed="true"] {
+        background: var(--inverted);
+        color: #ffffff;
+      }
+      .invert-btn[aria-pressed="true"]:active { background: var(--inverted); filter: brightness(1.18); }
+      /* Faixa bem visível no topo enquanto o modo invertido está
+         ligado, para não haver dúvida de como o placar está
+         contando: quem tem menos pontos somados é o primeiro */
+      .inverted-banner {
+        flex: 0 0 auto;
+        padding: 8px 12px;
+        background: var(--inverted);
+        color: #ffffff;
+        text-align: center;
+        font-size: 16px;
+        font-weight: 850;
+        letter-spacing: 0.05em;
+        line-height: 1.25;
+      }
+      .inverted-banner[hidden] { display: none; }
+      .inverted-banner .inverted-banner-sub {
+        display: block;
+        font-size: 12.5px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        opacity: 0.88;
+      }
+      /* Moldura grossa ao redor da tela inteira no modo invertido:
+         de qualquer distância se vê que o placar está invertido.
+         Fica por cima do conteúdo (sem bloquear toques) e abaixo
+         das janelas de Ajustes */
+      body.is-inverted::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 35;
+        border: 7px solid var(--inverted-frame);
+        pointer-events: none;
+      }
+
+      /* ---------- Ranking (pista dos cavalinhos) ---------- */
+      /* Cavalinhos com pelo menos o dobro do tamanho anterior
+         (37→76px, 44→90px, 50→104px); a linha cresce junto e a pista
+         desce para perto dos cascos. Em telas baixas a linha encolhe um
+         pouco (o cavalinho mantém o tamanho) para as faixas caberem. */
+      .ranking {
+        /* Respiro no topo para a coroa do cavaleiro em 1º lugar da
+           primeira linha caber inteira, sem encostar no cronômetro;
+           position/z-index para ela nunca ficar atrás do cabeçalho
+           em telas baixas, quando a linha encolhe */
+        position: relative;
+        z-index: 1;
+        padding: 10px 12px 8px;
+        --row-h: 58px;
+        --row-h: clamp(42px, 6.6dvh, 58px);
+        --row-font: 14px;
+        --bar-h: 16px;
+        --horse-w: 76px;
+        --track-mb: 8px;
+        --horse-bottom: -6px;
+      }
+      .ranking.count-mid {
+        --row-h: 68px;
+        --row-h: clamp(50px, 7.8dvh, 68px);
+        --row-font: 15px;
+        --bar-h: 18px;
+        --horse-w: 90px;
+        --track-mb: 9px;
+        --horse-bottom: -7px;
+      }
+      .ranking.count-few {
+        --row-h: 80px;
+        --row-h: clamp(58px, 9dvh, 80px);
+        --row-font: 16px;
+        --bar-h: 20px;
+        --horse-w: 104px;
+        --track-mb: 10px;
+        --horse-bottom: -8px;
+      }
+      /* Sem o título "Quem está na frente" acima dos cavalinhos:
+         a pista já mostra isso sozinha */
+      .ranking-rows { display: flex; flex-direction: column; gap: 2px; }
+      /* Sem o nome da cor escrito na linha do cavalinho: a cor da
+         pista e da manta já identifica o jogador, e a pista ganha
+         o espaço que o nome ocupava */
+      .rank-row {
+        height: var(--row-h);
+        display: grid;
+        grid-template-columns: 34px 16px 1fr;
+        align-items: center;
+        gap: 6px;
+        font-size: var(--row-font);
+        will-change: transform;
+      }
+      .rank-row[hidden] { display: none; }
+      .ranking.count-mid .rank-row { grid-template-columns: 36px 18px 1fr; }
+      .ranking.count-few .rank-row { grid-template-columns: 38px 20px 1fr; }
+      /* Colocação à esquerda um pouquinho maior que o resto da linha;
+         sem a pontuação na direita da linha do cavalinho — os pontos
+         já estão bem grandes na faixa de cada cor, e a pista ganha
+         o espaço que o número ocupava */
+      .rank-pos { font-size: 1.35em; font-weight: 800; font-variant-numeric: tabular-nums; }
+      .rank-star { color: var(--star); font-size: 1.05em; line-height: 1; visibility: hidden; text-align: center; }
+      .rank-star.on { visibility: visible; }
+      .rank-track {
+        position: relative;
+        align-self: end;
+        margin-bottom: var(--track-mb);
+        height: var(--bar-h);
+        border-radius: 999px;
+        background: var(--track);
+      }
+      /* Pista lisa, sem granulado: fundo sólido e caminho na cor sólida
+         do jogador, sem tracejado por cima da cor */
+      .rank-fill {
+        position: relative;
+        z-index: 1;
+        height: 100%;
+        width: 0%;
+        border-radius: 999px;
+        transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .rank-fill.has-points { min-width: 5px; }
+
+      /* Cavalinho de hipismo na ponta da barra */
+      .horse {
+        position: absolute;
+        z-index: 3;
+        /* O limite nas pontas é menor que metade do cavalinho para a
+           largada não virar uma zona morta: sem isso, no celular o
+           primeiro ponto quase não saía do lugar */
+        left: clamp(calc(var(--horse-w) * 0.35), var(--pct, 0%), calc(100% - var(--horse-w) * 0.35));
+        bottom: var(--horse-bottom);
+        width: var(--horse-w);
+        transform: translateX(-50%);
+        transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        pointer-events: none;
+        --surge: 12%;
+      }
+      /* Impulso do galope: o cavalinho se lança para a frente e assenta,
+         como uma passada. Quem pontuou se lança mais; quem perdeu ponto
+         se lança menos que os outros — mas ninguém anda para trás. */
+      .horse.galloping .horse-flip { animation: horse-surge 0.95s cubic-bezier(0.22, 1, 0.36, 1); }
+      @keyframes horse-surge {
+        0% { transform: translateX(0); }
+        38% { transform: translateX(var(--surge)); }
+        72% { transform: translateX(calc(var(--surge) * 0.55)); }
+        100% { transform: translateX(0); }
+      }
+      .horse-svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+        filter: drop-shadow(0 1.5px 1px rgba(10, 14, 24, 0.28));
+        animation: horse-idle 2.6s ease-in-out infinite alternate;
+      }
+      @keyframes horse-idle {
+        from { transform: translateY(0); }
+        to { transform: translateY(-1.4px); }
+      }
+      .horse-svg .saddle-cloth { fill: var(--team); }
+      /* Equipe: a manta leva a cor do primeiro membro e o casaco do
+         cavaleiro a do segundo, para o cavalinho mostrar as duas */
+      .horse-svg .rider-jacket { fill: var(--team2, var(--team)); }
+      .horse-svg .rider-arm { fill: none; stroke: var(--team2, var(--team)); }
+      .horse-svg .tail {
+        transform-box: fill-box;
+        transform-origin: 92% 8%;
+        animation: tail-sway 1.7s ease-in-out infinite alternate;
+      }
+      @keyframes tail-sway {
+        from { transform: rotate(-4deg); }
+        to { transform: rotate(6deg); }
+      }
+      .horse-svg .leg {
+        transform-box: fill-box;
+        transform-origin: 50% 0%;
+      }
+      .horse-svg .rider {
+        transform-box: fill-box;
+        transform-origin: 50% 100%;
+      }
+      /* Coroa do primeiro lugar: só o cavaleiro que está em 1º
+         usa coroa, na cabeça dele (não na do cavalo); ao assumir
+         a liderança ela pousa com um pulinho, e some quando ele
+         perde o 1º lugar. Em empate na liderança, todos os
+         empatados usam coroa. */
+      .horse-svg .crown {
+        opacity: 0;
+        transform-box: fill-box;
+        transform-origin: 50% 100%;
+        transform: translateY(-4px) scale(0.6) rotate(-8deg);
+        transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .horse.is-leader .horse-svg .crown {
+        opacity: 1;
+        transform: none;
+        animation: crown-land 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      @keyframes crown-land {
+        0% { transform: translateY(-7px) scale(0.55) rotate(-10deg); }
+        55% { transform: translateY(0.8px) scale(1.1) rotate(3deg); }
+        100% { transform: translateY(0) scale(1) rotate(0deg); }
+      }
+      .horse-svg .crown-jewel { fill: var(--team); }
+
+      /* Galope: dispara ao somar ou tirar ponto */
+      .horse.galloping .horse-svg { animation: horse-gallop 0.3s ease-in-out infinite; }
+      @keyframes horse-gallop {
+        0% { transform: translateY(0) rotate(-2.5deg); }
+        35% { transform: translateY(-6.5px) rotate(2deg); }
+        65% { transform: translateY(-1.5px) rotate(3.5deg); }
+        100% { transform: translateY(0) rotate(-2.5deg); }
+      }
+      .horse.galloping .leg-f-near { animation: leg-swing 0.3s ease-in-out infinite; }
+      .horse.galloping .leg-f-far { animation: leg-swing 0.3s ease-in-out -0.09s infinite; }
+      .horse.galloping .leg-b-near { animation: leg-swing-back 0.3s ease-in-out -0.15s infinite; }
+      .horse.galloping .leg-b-far { animation: leg-swing-back 0.3s ease-in-out -0.24s infinite; }
+      @keyframes leg-swing {
+        0%, 100% { transform: rotate(-34deg); }
+        50% { transform: rotate(30deg); }
+      }
+      @keyframes leg-swing-back {
+        0%, 100% { transform: rotate(30deg); }
+        50% { transform: rotate(-34deg); }
+      }
+      .horse.galloping .tail { animation: tail-gallop 0.3s ease-in-out infinite; }
+      @keyframes tail-gallop {
+        0%, 100% { transform: rotate(-14deg); }
+        50% { transform: rotate(16deg); }
+      }
+      .horse.galloping .rider { animation: rider-bounce 0.3s ease-in-out -0.06s infinite; }
+      @keyframes rider-bounce {
+        0%, 100% { transform: translateY(0) rotate(0deg); }
+        40% { transform: translateY(-2.2px) rotate(-3deg); }
+        70% { transform: translateY(0.6px) rotate(2deg); }
+      }
+
+      /* Balãozinho +1 / −1 sobre o cavalinho */
+      .delta-badge {
+        position: absolute;
+        z-index: 4;
+        left: 50%;
+        /* O desenho do cavalinho tem 11 unidades de respiro acima da
+           cabeça para a coroa caber (ver viewBox); o balãozinho
+           desce esse respiro para continuar logo acima do cavaleiro */
+        top: calc(var(--horse-w) * 11 / 72 - 12px);
+        padding: 2px 9px;
+        border-radius: 999px;
+        background: var(--team);
+        /* Número de ponto: sempre branco, em qualquer cor, sem sombra preta */
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 850;
+        line-height: 1.35;
+        white-space: nowrap;
+        opacity: 0;
+        transform: translate(-50%, 6px) scale(0.6);
+      }
+      .delta-badge.show { animation: delta-pop 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+      @keyframes delta-pop {
+        0% { opacity: 0; transform: translate(-50%, 7px) scale(0.55); }
+        18% { opacity: 1; transform: translate(-50%, -2px) scale(1.18); }
+        32% { transform: translate(-50%, -4px) scale(1); }
+        68% { opacity: 1; transform: translate(-50%, -9px) scale(1); }
+        100% { opacity: 0; transform: translate(-50%, -17px) scale(0.95); }
+      }
+
+      /* ---------- Faixas de cor ---------- */
+      .bands {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .band {
+        flex: 1 1 0;
+        min-height: 0;
+        color: #ffffff;
+        container-type: size;
+      }
+      .band[hidden] { display: none; }
+      .band-inner {
+        height: 100%;
+        max-width: 920px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        padding: 4px 10px;
+      }
+      .step-btn {
+        width: 64px;
+        height: 56px;
+        min-width: 52px;
+        min-height: 44px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.24);
+        /* Botões de mais e menos: sempre brancos, em qualquer cor */
+        color: #ffffff;
+        font-size: 36px;
+        font-weight: 700;
+        line-height: 1;
+        display: grid;
+        place-items: center;
+        transition: background 0.12s ease, transform 0.08s ease;
+      }
+      .step-btn:active { background: rgba(255, 255, 255, 0.42); transform: scale(0.94); }
+      .band-center {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        padding: 0 6px;
+      }
+      .score {
+        /* Número de pontos: sempre branco, em qualquer cor, sempre */
+        color: #ffffff;
+        font-size: clamp(28px, 6dvh, 72px);
+        font-weight: 850;
+        line-height: 0.98;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+      }
+      .score.pop { animation: score-pop 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+      @keyframes score-pop {
+        0% { transform: scale(1.22); }
+        100% { transform: scale(1); }
+      }
+      .band-meta {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        max-width: 100%;
+        /* Escrita da faixa (posição): sempre branca */
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 650;
+        white-space: nowrap;
+      }
+      /* Bolinhas das cores da equipe, ao lado da posição na faixa:
+         deixam claro quem joga junto naquela linha */
+      /* Numa pílula esbranquiçada, como a da posição, para as cores
+         das bolinhas aparecerem sobre a faixa dividida */
+      .team-dots {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 7px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.55);
+      }
+      .team-dots[hidden] { display: none; }
+      .team-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        border: 2px solid #ffffff;
+      }
+      .pos-badge {
+        flex: 0 0 auto;
+        padding: 1px 8px;
+        border-radius: 999px;
+        /* Fundo esbranquiçado, igual ao do roxo, em todas as cores */
+        background: rgba(255, 255, 255, 0.24);
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.45;
+      }
+      /* Todas as cores, inclusive as claras (Azul, Verde, Laranja), seguem
+         o exemplo do Roxo: número, mais e menos e posição sempre
+         brancos, com fundo esbranquiçado nos botões e nas pílulas
+         (regras acima) e nenhuma sombra preta. */
+
+      /* Escala conforme a altura de cada faixa; os mínimos menores deixam
+         as faixas caberem em telas baixas, agora que a pista é mais alta */
+      @supports (height: 1cqh) {
+        .score { font-size: clamp(18px, 44cqh, 92px); }
+        .step-btn {
+          width: clamp(52px, 15.5cqw, 100px);
+          height: clamp(32px, 76cqh, 116px);
+          border-radius: clamp(13px, 18cqh, 22px);
+          font-size: clamp(24px, 48cqh, 64px);
+        }
+        .band-meta { font-size: clamp(11.5px, 13.5cqh, 16px); }
+        .band-center { gap: clamp(1px, 2.5cqh, 8px); }
+      }
+      /* Telas estreitas: a etiqueta de posição precisa caber inteira */
+      @container (max-width: 360px) {
+        .band-inner { padding: 4px 6px; }
+        .band-center { padding: 0 3px; }
+        .step-btn { width: 50px; min-width: 50px; }
+        .band-meta { font-size: 11.5px; gap: 5px; }
+        .pos-badge { padding: 1px 6px; }
+      }
+      /* Faixas baixas (celular baixo com as 6 cores): número e
+         posição encolhem para caber inteiros dentro da própria
+         faixa, sem a faixa seguinte cobrir a posição */
+      @container (max-height: 48px) {
+        .band-inner { padding-top: 1px; padding-bottom: 1px; }
+        .band-center { gap: 0; }
+        .score { font-size: clamp(13px, 38cqh, 19px); }
+        .band-meta { font-size: 10.5px; }
+        .pos-badge { padding: 0 6px; }
+        .step-btn {
+          height: calc(100cqh - 4px);
+          min-height: 0;
+          font-size: clamp(20px, 62cqh, 30px);
+        }
+      }
+      /* No celular o timer fica em 84px (pelo menos o dobro);
+         quem encolhe são os botões discretos */
+      /* Tempo com 5 caracteres (ex.: 60:00): o cronômetro encolhe um
+         pouco no celular para o campo dos últimos pontos e os botões
+         de pausar e reiniciar continuarem cabendo ao lado dele */
+      @media (max-width: 560px) {
+        .header-line2.timer-long .timer-time { font-size: 64px; }
+      }
+      @media (max-width: 430px) {
+        .timer { padding-right: 8px; padding-left: 4px; }
+        .timer-time { font-size: 84px; }
+        .timer-status { font-size: 12.5px; }
+        .icon-btn { width: 38px; }
+        .text-btn { height: 35px; font-size: 13px; padding: 0 10px; }
+        .header-line2 { gap: 6px; }
+        .last-gain { min-width: 68px; min-height: 58px; padding: 5px 11px; }
+        .last-gain-number { font-size: 40px; }
+        .last-gain-loss { padding: 2px 10px; font-size: 28px; }
+        .last-gain.has-both .last-gain-number { font-size: 30px; }
+        .last-gain.has-both .last-gain-loss { font-size: 24px; }
+      }
+      @media (max-width: 380px) {
+        .header { padding-left: 10px; padding-right: 10px; }
+        .ranking { padding-left: 10px; padding-right: 10px; }
+        .timer-status { font-size: 12px; }
+        .icon-btn { width: 36px; height: 40px; min-height: 38px; font-size: 16px; }
+        .text-btn { font-size: 12.5px; padding: 0 9px; }
+        .header-line1 { gap: 6px; }
+        .header-line2 { gap: 5px; }
+        .last-gain { min-width: 62px; min-height: 54px; padding: 5px 9px; border-radius: 12px; }
+        .last-gain-number { font-size: 37px; }
+        .last-gain-loss { padding: 1px 9px; font-size: 26px; }
+        .last-gain.has-both .last-gain-number { font-size: 28px; }
+        .last-gain.has-both .last-gain-loss { font-size: 22px; }
+      }
+      @media (max-width: 340px) {
+        .timer-time { font-size: 72px; }
+        .header-line2.timer-long .timer-time { font-size: 54px; }
+        .timer-status { font-size: 11px; }
+        .icon-btn { width: 32px; }
+        .text-btn { font-size: 12px; padding: 0 8px; }
+        .header-line2 { gap: 4px; }
+        .last-gain { min-width: 58px; min-height: 50px; padding: 5px 8px; }
+        .last-gain-number { font-size: 34px; }
+        .last-gain-loss { padding: 1px 8px; font-size: 24px; }
+        .last-gain.has-both .last-gain-number { font-size: 26px; }
+        .last-gain.has-both .last-gain-loss { font-size: 20px; }
+      }
+
+      /* ---------- Janelas (bottom sheets) ---------- */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        background: transparent;
+        pointer-events: none;
+        transition: background-color 0.22s ease;
+      }
+      .overlay.open { background: var(--overlay); pointer-events: auto; }
+      .sheet {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        max-width: 560px;
+        margin: 0 auto;
+        max-height: calc(100dvh - 24px);
+        overflow-y: auto;
+        background: var(--sheet-bg);
+        color: var(--text);
+        border-radius: 22px 22px 0 0;
+        box-shadow: var(--shadow);
+        padding: 10px 16px calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        transform: translateY(105%);
+        transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .overlay.open .sheet { transform: translateY(0); }
+      .sheet-grab {
+        width: 42px;
+        height: 5px;
+        border-radius: 999px;
+        background: var(--border);
+        margin: 2px auto 12px;
+      }
+      .sheet-panel[hidden] { display: none; }
+      .sheet-title { margin: 0 0 12px; font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+      .sheet-note { margin: -6px 0 12px; font-size: 13.5px; color: var(--muted); line-height: 1.4; }
+
+      .menu-btn {
+        width: 100%;
+        min-height: 56px;
+        margin-bottom: 9px;
+        padding: 9px 16px;
+        border-radius: 15px;
+        background: var(--surface-2);
+        text-align: left;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .menu-btn:active { background: var(--btn-bg-active); }
+      .menu-btn-main { font-size: 16.5px; font-weight: 750; }
+      .menu-btn-sub { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .menu-btn.danger .menu-btn-main { color: var(--danger); }
+      .menu-btn.danger { background: var(--danger-bg); }
+      .menu-btn.center { justify-content: center; text-align: center; }
+      .menu-btn.primary { background: var(--primary); color: var(--primary-text); }
+      .menu-btn.primary:active { filter: brightness(1.12); }
+
+      .color-row {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 7px 0;
+      }
+      .color-dot {
+        flex: 0 0 auto;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.35);
+      }
+      .color-name { flex: 1 1 auto; font-size: 16.5px; font-weight: 700; }
+      .segmented {
+        flex: 0 0 auto;
+        display: flex;
+        background: var(--surface-2);
+        border-radius: 12px;
+        padding: 3px;
+        gap: 3px;
+      }
+      .segmented button {
+        min-width: 76px;
+        min-height: 40px;
+        padding: 6px 12px;
+        border-radius: 9px;
+        font-size: 14.5px;
+        font-weight: 700;
+        color: var(--muted);
+      }
+      .segmented button.selected { color: #ffffff; }
+      .segmented button.selected.out { background: #5b6270; }
+      /* Seletor de equipe de cada cor: Solo ou o número da equipe.
+         Cores com o mesmo número jogam juntas. O escolhido fica em
+         preto/branco neutro, sem brigar com as cores dos jogadores */
+      .segmented.teams button { min-width: 44px; padding: 6px 8px; }
+      .segmented.teams button:first-child { min-width: 54px; }
+      .segmented.teams button.selected { background: var(--text); color: var(--bg); }
+      .color-row.is-out { opacity: 0.5; }
+      .teams-summary {
+        margin: 10px 0 4px;
+        font-size: 14.5px;
+        font-weight: 650;
+        line-height: 1.4;
+      }
+      .menu-btn[hidden] { display: none; }
+      .colors-warning {
+        min-height: 22px;
+        margin: 6px 0 4px;
+        font-size: 14px;
+        font-weight: 650;
+        color: var(--danger);
+      }
+
+      .timer-adjust-big {
+        text-align: center;
+        font-size: 58px;
+        font-weight: 850;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.05;
+        margin: 2px 0 14px;
+      }
+      .timer-step-row { display: flex; gap: 10px; margin-bottom: 12px; }
+      .timer-step-btn {
+        flex: 1 1 0;
+        min-height: 52px;
+        border-radius: 14px;
+        background: var(--surface-2);
+        font-size: 17px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+      }
+      .timer-step-btn:active:not(:disabled) { background: var(--btn-bg-active); }
+      .timer-step-btn:disabled { opacity: 0.35; }
+      .shortcut-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 9px;
+        margin-bottom: 14px;
+      }
+      .shortcut-btn {
+        min-height: 50px;
+        border-radius: 14px;
+        background: var(--surface-2);
+        font-size: 16.5px;
+        font-weight: 750;
+        font-variant-numeric: tabular-nums;
+      }
+      .shortcut-btn:active { background: var(--btn-bg-active); }
+      .shortcut-btn.selected { background: var(--primary); color: var(--primary-text); }
+
+      .confirm-message { margin: 0 0 16px; font-size: 16px; line-height: 1.45; }
+      .confirm-row { display: flex; gap: 10px; }
+      .confirm-row .menu-btn { margin-bottom: 0; }
+      .confirm-row .menu-btn.danger-solid { background: var(--danger); }
+      .confirm-row .menu-btn.danger-solid .menu-btn-main { color: #ffffff; }
+      @media (prefers-color-scheme: dark) {
+        .confirm-row .menu-btn.danger-solid { background: #b3261e; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .score.pop, .last-gain.pop { animation: none; }
+        .rank-fill, .overlay, .sheet, .step-btn, .horse, .horse-flip, .last-gain, .horse-svg .crown { transition: none; }
+        .horse-svg, .horse-svg .tail, .horse-svg .crown,
+        .horse.is-leader .horse-svg .crown,
+        .horse.galloping .horse-svg, .horse.galloping .leg,
+        .horse.galloping .tail, .horse.galloping .rider,
+        .horse.galloping .horse-flip,
+        .delta-badge.show { animation: none; }
+        .delta-badge.show { opacity: 1; transform: translate(-50%, -4px); }
+        .icon-btn:active, .text-btn:active:not(:disabled), .step-btn:active { transform: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <div class="inverted-banner" id="invertedBanner" role="status" hidden>
+        ⇅ MODO INVERTIDO
+        <span class="inverted-banner-sub">menos pontos somados fica em primeiro</span>
+      </div>
+      <div class="top">
+        <div class="top-inner">
+          <header class="header">
+            <div class="header-line1">
+              <button type="button" class="text-btn zero-all-btn" id="zeroAllBtn">Zerar tudo</button>
+              <button type="button" class="text-btn invert-btn" id="invertBtn" aria-pressed="false" aria-label="Modo invertido: quem tem menos pontos somados fica em primeiro lugar">⇅ Invertido</button>
+              <button type="button" class="text-btn" id="undoBtn" disabled>Desfazer</button>
+              <button type="button" class="text-btn" id="settingsBtn">Ajustes</button>
+            </div>
+            <div class="header-line2" id="headerLine2">
+              <button type="button" class="timer" id="timerBtn" aria-label="Cronômetro">
+                <span class="timer-time" id="timerTime">2:00</span>
+                <span class="timer-status" id="timerStatus"></span>
+              </button>
+              <div class="last-gain" id="lastGain" aria-live="polite" aria-label="Nenhum ponto ainda">
+                <span class="last-gain-row">
+                  <span class="last-gain-number" id="lastGainNumber">—</span>
+                  <span class="last-gain-loss" id="lastGainLoss" hidden>−1</span>
+                </span>
+              </div>
+              <button type="button" class="icon-btn" id="playBtn" aria-label="Iniciar cronômetro">▶︎</button>
+              <button type="button" class="icon-btn" id="restartBtn" aria-label="Reiniciar e iniciar cronômetro">↺</button>
+            </div>
+          </header>
+
+          <section class="ranking" id="ranking" aria-label="Ranking">
+            <div class="ranking-rows" id="rankingRows"></div>
+          </section>
+        </div>
+      </div>
+
+      <main class="bands" id="bands" aria-label="Placar por cor"></main>
+    </div>
+
+    <div class="overlay" id="overlay">
+      <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Ajustes">
+        <div class="sheet-grab" aria-hidden="true"></div>
+
+        <!-- Ajustes -->
+        <div class="sheet-panel" id="panelSettings" hidden>
+          <h2 class="sheet-title" id="sheetTitleSettings">Ajustes</h2>
+          <button type="button" class="menu-btn" id="openColorsBtn">
+            <span class="menu-btn-main">Cores</span>
+            <span class="menu-btn-sub" id="colorsSub">6 jogando</span>
+          </button>
+          <button type="button" class="menu-btn" id="openTeamsBtn">
+            <span class="menu-btn-main">Equipes</span>
+            <span class="menu-btn-sub" id="teamsSub">Cada cor sozinha</span>
+          </button>
+          <button type="button" class="menu-btn" id="openTimerBtn">
+            <span class="menu-btn-main">Ajustar cronômetro</span>
+            <span class="menu-btn-sub" id="timerSub">2:00</span>
+          </button>
+          <button type="button" class="menu-btn center" data-close>
+            <span class="menu-btn-main">Fechar</span>
+          </button>
+        </div>
+
+        <!-- Cores -->
+        <div class="sheet-panel" id="panelColors" hidden>
+          <h2 class="sheet-title">Cores</h2>
+          <div id="colorList"></div>
+          <p class="colors-warning" id="colorsWarning" role="alert"></p>
+          <button type="button" class="menu-btn center primary" data-close>
+            <span class="menu-btn-main">Pronto</span>
+          </button>
+        </div>
+
+        <!-- Equipes -->
+        <div class="sheet-panel" id="panelTeams" hidden>
+          <h2 class="sheet-title">Equipes</h2>
+          <p class="sheet-note">Marque o mesmo número nas cores que jogam juntas — por exemplo, Azul e Verde com o número 1. A equipe vira uma linha só no placar, com os pontos somados.</p>
+          <div id="teamList"></div>
+          <p class="teams-summary" id="teamsSummary"></p>
+          <p class="colors-warning" id="teamsWarning" role="alert"></p>
+          <button type="button" class="menu-btn center" id="clearTeamsBtn" hidden>
+            <span class="menu-btn-main">Desfazer equipes</span>
+          </button>
+          <button type="button" class="menu-btn center primary" data-close>
+            <span class="menu-btn-main">Pronto</span>
+          </button>
+        </div>
+
+        <!-- Cronômetro -->
+        <div class="sheet-panel" id="panelTimer" hidden>
+          <h2 class="sheet-title">Ajustar cronômetro</h2>
+          <div class="timer-adjust-big" id="timerAdjustBig">2:00</div>
+          <div class="timer-step-row">
+            <button type="button" class="timer-step-btn" id="timerMinusBtn">−15s</button>
+            <button type="button" class="timer-step-btn" id="timerPlusBtn">+15s</button>
+          </div>
+          <div class="shortcut-grid" id="shortcutGrid"></div>
+          <p class="sheet-note">Ajustar reinicia o cronômetro parado, no tempo cheio.</p>
+          <button type="button" class="menu-btn center primary" data-close>
+            <span class="menu-btn-main">Pronto</span>
+          </button>
+        </div>
+
+        <!-- Confirmação -->
+        <div class="sheet-panel" id="panelConfirm" hidden>
+          <h2 class="sheet-title" id="confirmTitle">Confirmar</h2>
+          <p class="confirm-message" id="confirmMessage"></p>
+          <div class="confirm-row">
+            <button type="button" class="menu-btn center" id="confirmCancelBtn">
+              <span class="menu-btn-main">Cancelar</span>
+            </button>
+            <button type="button" class="menu-btn center danger-solid" id="confirmOkBtn">
+              <span class="menu-btn-main" id="confirmOkLabel">Zerar</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        /* Cores certas do Tacta, amostradas dos pixels das cartas físicas
+           em área maior ao lado da faixa na tela do iPad nas novas fotos do usuário: Rosa #FA1478, Verde #14C86E,
+           Vermelho #FA141E, Azul #008CF0, Roxo #3228BE, Laranja #E6A03C.
+           Na faixa da cor, tudo é sempre branco — número de pontos, botões
+           de mais e menos e posição, em qualquer cor, sempre,
+           com fundo esbranquiçado nos botões e nas pílulas, como no Roxo, e
+           sem sombra preta (ver .score, .step-btn e .band-meta). fg só dá a
+           cor do texto do botão "Jogando" na janela Cores.
+           A ordem das cores foi mantida para os pontos já salvos continuarem
+           na cor certa. */
+        var TEAMS = [
+          { name: 'Vermelho', color: '#fa141e', fg: '#ffffff' },
+          { name: 'Azul', color: '#008cf0', fg: '#ffffff' },
+          { name: 'Verde', color: '#14c86e', fg: '#ffffff' },
+          { name: 'Laranja', color: '#e6a03c', fg: '#161616' },
+          { name: 'Rosa', color: '#fa1478', fg: '#ffffff' },
+          { name: 'Roxo', color: '#3228be', fg: '#ffffff' }
+        ];
+        var STORAGE_KEY = 'placar-tacta-v1';
+        var HISTORY_LIMIT = 300;
+        var TIMER_MIN = 15;
+        var TIMER_MAX = 3600;
+        var TIMER_DEFAULT = 120;
+        var WAIT_MS = 2000;
+        var SHORTCUTS = [30, 60, 90, 120, 180, 300];
+
+        /* Corrida dos cavalinhos: a menor diferença de pontos tem que
+           ser relevante na tela, então cada ponto vale uma distância
+           fixa e bem visível — 8,5% da pista (uns 17px no celular, com
+           o cavalinho de 76px) — seja 1 a 0 ou 31 a 30. Nada de curva
+           que satura e apaga a diferença numa partida longa: a posição
+           é linear nos pontos, vista por uma "câmera" (raceCamera, em
+           pontos) que acompanha o pelotão.
+           Enquanto o líder está longe da ponta direita, a câmera fica
+           parada: quem pontua anda um passo inteiro e os outros ficam
+           onde estão (galopando para a frente no impulso). Quando o
+           líder chega perto da ponta, a câmera passa a acompanhar um
+           pouquinho a cada ponto somado, repartindo o movimento: quem
+           pontuou anda quase o passo inteiro e os outros recuam só uma
+           fração dele, atrás do impulso do galope — a ilusão de todos
+           avançando continua, sem a diferença de 1 ponto sumir.
+           Ao tirar ponto, a câmera volta 0,75 ponto: quem perdeu recua
+           só um quarto de passo e os outros avançam três quartos,
+           passando por ele. Só quando a diferença entre o primeiro e
+           o último passa de 7 pontos o passo encolhe, para o pelotão
+           inteiro caber na pista (a 15 pontos de diferença, 1 ponto
+           ainda vale 4,2% da pista). */
+        var RACE_BASE = 15;        // % da pista onde fica quem está na câmera
+        var RACE_STEP_MAX = 8.5;   // % da pista por ponto de diferença
+        var RACE_SPAN_MAX = 63;    // % da pista do último ao primeiro, no máximo
+        var RACE_MIN_PCT = 12;     // % mínima do último colocado na pista
+        var RACE_MAX_PCT = 86;     // % máxima do líder na pista
+        var RACE_CAMERA_AT = 76;   // % do líder a partir da qual a câmera acompanha
+
+        var reducedMotion = false;
+        try {
+          reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        } catch (e) { /* segue sem */ }
+
+        /* ---------- Estado ---------- */
+        function defaultState() {
+          return {
+            scores: [0, 0, 0, 0, 0, 0],
+            active: [true, true, true, true, true, true],
+            history: [],
+            timerSeconds: TIMER_DEFAULT,
+            raceCamera: 0,
+            inverted: false,
+            teams: [0, 0, 0, 0, 0, 0]
+          };
+        }
+        function isValidScore(v) {
+          return typeof v === 'number' && isFinite(v) && Math.floor(v) === v && v >= 0 && v <= 99999;
+        }
+        function validScores(arr) {
+          if (!Array.isArray(arr) || arr.length !== 6) return null;
+          for (var i = 0; i < 6; i++) if (!isValidScore(arr[i])) return null;
+          return arr.slice();
+        }
+        function validHistory(arr) {
+          if (!Array.isArray(arr)) return [];
+          var out = [];
+          for (var i = 0; i < arr.length; i++) {
+            var h = arr[i];
+            if (!h || typeof h !== 'object') continue;
+            if (h.t === 'zeroAll') {
+              var prev = validScores(h.prev);
+              if (prev) out.push({ t: 'zeroAll', prev: prev });
+            } else if (h.t === 'add' || h.t === 'sub' || h.t === 'zero') {
+              if (typeof h.c === 'number' && h.c >= 0 && h.c < 6 && Math.floor(h.c) === h.c && isValidScore(h.prev)) {
+                out.push({ t: h.t, c: h.c, prev: h.prev });
+              }
+            }
+          }
+          return out.slice(-HISTORY_LIMIT);
+        }
+        function loadState() {
+          var state = defaultState();
+          var raw = null;
+          try { raw = window.localStorage.getItem(STORAGE_KEY); } catch (e) { raw = null; }
+          if (!raw) return state;
+          var data = null;
+          try { data = JSON.parse(raw); } catch (e) { return state; }
+          if (!data || typeof data !== 'object') return state;
+          var scores = validScores(data.scores);
+          if (scores) state.scores = scores;
+          if (Array.isArray(data.active) && data.active.length === 6 &&
+              data.active.every(function (v) { return typeof v === 'boolean'; }) &&
+              data.active.some(function (v) { return v; })) {
+            state.active = data.active.slice();
+          }
+          state.history = validHistory(data.history);
+          if (typeof data.inverted === 'boolean') state.inverted = data.inverted;
+          if (Array.isArray(data.teams) && data.teams.length === 6 &&
+              data.teams.every(function (v) {
+                return typeof v === 'number' && Math.floor(v) === v && v >= 0 && v <= 3;
+              })) {
+            state.teams = data.teams.slice();
+          }
+          if (typeof data.raceCamera === 'number' && isFinite(data.raceCamera) &&
+              data.raceCamera >= -100000 && data.raceCamera <= 100000) {
+            state.raceCamera = data.raceCamera;
+          } else {
+            // Placar salvo antes desta escala: a câmera enquadra o
+            // pelotão pelo último colocado, com a diferença de pontos
+            // já valendo o passo inteiro ao abrir.
+            var minActive = null;
+            TEAMS.forEach(function (_, i) {
+              var v = state.inverted ? -state.scores[i] : state.scores[i];
+              if (state.active[i] && (minActive === null || v < minActive)) {
+                minActive = v;
+              }
+            });
+            state.raceCamera = minActive === null ? 0 : minActive;
+          }
+          if (typeof data.timerSeconds === 'number' && isFinite(data.timerSeconds)) {
+            var t = Math.round(data.timerSeconds);
+            if (t >= TIMER_MIN && t <= TIMER_MAX) state.timerSeconds = t;
+          }
+          return state;
+        }
+        var state = loadState();
+
+        function save() {
+          try {
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
+              scores: state.scores,
+              active: state.active,
+              history: state.history.slice(-HISTORY_LIMIT),
+              timerSeconds: state.timerSeconds,
+              raceCamera: state.raceCamera,
+              inverted: state.inverted,
+              teams: state.teams
+            }));
+          } catch (e) { /* sem salvamento, o placar segue funcionando */ }
+        }
+
+        /* ---------- Elementos ---------- */
+        function $(id) { return document.getElementById(id); }
+        var headerLine2El = $('headerLine2');
+        var lastGainEl = $('lastGain');
+        var lastGainNumberEl = $('lastGainNumber');
+        var lastGainLossEl = $('lastGainLoss');
+        var timerBtn = $('timerBtn');
+        var timerTimeEl = $('timerTime');
+        var timerStatusEl = $('timerStatus');
+        var playBtn = $('playBtn');
+        var restartBtn = $('restartBtn');
+        var undoBtn = $('undoBtn');
+        var invertBtn = $('invertBtn');
+        var invertedBannerEl = $('invertedBanner');
+        var settingsBtn = $('settingsBtn');
+        var rankingEl = $('ranking');
+        var rankingRowsEl = $('rankingRows');
+        var bandsEl = $('bands');
+        var overlayEl = $('overlay');
+        var colorsWarningEl = $('colorsWarning');
+
+        function el(tag, className, text) {
+          var node = document.createElement(tag);
+          if (className) node.className = className;
+          if (text != null) node.textContent = text;
+          return node;
+        }
+
+        /* ---------- Construção das faixas, ranking e lista de cores ---------- */
+        var bandEls = [], scoreEls = [], badgeEls = [], bandBtnEls = [], bandDotEls = [];
+        var rankRowEls = [], rankPosEls = [], rankStarEls = [], rankFillEls = [];
+        var rankTrackEls = [], rankHorseEls = [], rankDeltaEls = [], gallopTimers = [];
+        var colorToggleEls = [];
+        var teamToggleEls = [], teamRowEls = [], teamNameEls = [];
+
+        /* Cavalinho de hipismo (cavalo + amazona/cavaleiro com capacete),
+           desenhado em SVG; a manta e o casaco usam a cor do jogador.
+           O viewBox começa 11 unidades acima do cavalo (y=-11) para a
+           coroa do cavaleiro em 1º lugar caber inteira dentro do
+           desenho: com a coroa para fora da área do SVG, a sombra do
+           cavalinho (drop-shadow) recortava as pontas dela. A base
+           continua em y=52, então os cascos não saem do lugar e o
+           cavalinho não muda de tamanho — só ganha respiro em cima. */
+        var HORSE_SVG =
+          '<svg class="horse-svg" viewBox="0 -11 72 63" aria-hidden="true" focusable="false">' +
+            '<path class="tail" d="M15 26 C7 28 5 36 8 45 C10 38 13 34 16 32 Z" fill="#4c3018"/>' +
+            '<g class="leg leg-b-far">' +
+              '<path d="M23 35 L18 48" stroke="#7c5029" stroke-width="4.4" stroke-linecap="round" fill="none"/>' +
+              '<path d="M15.5 49.5 h5.5" stroke="#33241a" stroke-width="3" stroke-linecap="round" fill="none"/>' +
+            '</g>' +
+            '<g class="leg leg-f-far">' +
+              '<path d="M48 35 L54 48" stroke="#7c5029" stroke-width="4.4" stroke-linecap="round" fill="none"/>' +
+              '<path d="M51.5 49.5 h5.5" stroke="#33241a" stroke-width="3" stroke-linecap="round" fill="none"/>' +
+            '</g>' +
+            '<g class="leg leg-b-near">' +
+              '<path d="M27 36 L24 49" stroke="#96683c" stroke-width="4.8" stroke-linecap="round" fill="none"/>' +
+              '<path d="M21.5 50.5 h5.5" stroke="#33241a" stroke-width="3.2" stroke-linecap="round" fill="none"/>' +
+            '</g>' +
+            '<g class="leg leg-f-near">' +
+              '<path d="M52 36 L57 49" stroke="#96683c" stroke-width="4.8" stroke-linecap="round" fill="none"/>' +
+              '<path d="M54.5 50.5 h5.5" stroke="#33241a" stroke-width="3.2" stroke-linecap="round" fill="none"/>' +
+            '</g>' +
+            '<path d="M17 29 Q18 20 31 19 L45 20 Q55 21 56 29 Q56 37 46 38 L28 38 Q17 37 17 29 Z" fill="#a06a38"/>' +
+            '<path d="M47 24 L59 12 Q62 9 66 11 L70 16 Q71 20 67 21 L61 22 L55 31 Q49 32 47 24 Z" fill="#a06a38"/>' +
+            '<ellipse cx="67" cy="18.2" rx="3.4" ry="2.4" fill="#c08a54" transform="rotate(24 67 18.2)"/>' +
+            '<path d="M58 12 L57 6 L62 10 Z" fill="#96683c"/>' +
+            '<path d="M47 23 L59 10 Q57 19 54 26 Q49 28 47 23 Z" fill="#4c3018"/>' +
+            '<circle cx="63.5" cy="15" r="1.35" fill="#241407"/>' +
+            '<circle cx="68" cy="19" r="1" fill="#5d3a1e"/>' +
+            '<path class="saddle-cloth" d="M30 22 h15 l-2.5 11 h-10 Z" stroke="rgba(255,255,255,0.9)" stroke-width="1.1" stroke-dasharray="2.4 2"/>' +
+            '<path d="M33 21.5 Q38.5 18.5 44 21.5 L43 24.5 H34 Z" fill="#5d3a1e"/>' +
+            '<g class="rider">' +
+              '<path d="M37 24 L42 32" stroke="#f5f2ea" stroke-width="5" stroke-linecap="round" fill="none"/>' +
+              '<path d="M42 31 L42 38.5 h5" stroke="#22252b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>' +
+              '<path class="rider-jacket" d="M35 22.5 Q33 13 38 11 L43 13 Q44.5 18 42 23.5 Z"/>' +
+              '<path d="M39.5 12 L41.5 17 L38.5 18 Z" fill="#ffffff"/>' +
+              '<path d="M51 20 L64 19" stroke="#3a2a1a" stroke-width="1.3" fill="none"/>' +
+              '<path class="rider-arm" d="M41 15 L51 20" stroke-width="4" stroke-linecap="round" fill="none"/>' +
+              '<circle cx="51.5" cy="20.3" r="2" fill="#e8b08a"/>' +
+              '<circle cx="35" cy="9" r="1.9" fill="#4c3018"/>' +
+              '<circle cx="39.5" cy="7.5" r="4.2" fill="#e8b08a"/>' +
+              '<path d="M35 7.6 a4.6 4.6 0 0 1 9.2 0 l1.6 1.3 H33.6 Z" fill="#232733"/>' +
+              /* Coroa dourada na cabeça do cavaleiro (não na do
+                 cavalo), pousada sobre o capacete e um pouco
+                 inclinada; fica dentro do grupo do cavaleiro para
+                 balançar junto com ele no galope. Só aparece em
+                 quem está em 1º lugar (.horse.is-leader). A joia
+                 do meio usa a cor do jogador. */
+              '<g class="crown"><g transform="rotate(5 39.5 4)">' +
+                '<path d="M32.6 4.2 L31.6 -3.2 L36 0.6 L39.5 -5.2 L43 0.6 L47.4 -3.2 L46.4 4.2 Z" ' +
+                  'fill="#f7b731" stroke="#b97a0a" stroke-width="0.8" stroke-linejoin="round"/>' +
+                '<rect x="32" y="3.8" width="15" height="2.8" rx="1.2" ' +
+                  'fill="#f59e0b" stroke="#b97a0a" stroke-width="0.8"/>' +
+                '<circle cx="31.6" cy="-3.8" r="1.3" fill="#f7b731" stroke="#b97a0a" stroke-width="0.7"/>' +
+                '<circle cx="39.5" cy="-5.9" r="1.45" fill="#f7b731" stroke="#b97a0a" stroke-width="0.7"/>' +
+                '<circle cx="47.4" cy="-3.8" r="1.3" fill="#f7b731" stroke="#b97a0a" stroke-width="0.7"/>' +
+                '<circle class="crown-jewel" cx="39.5" cy="5.2" r="1.25"/>' +
+                '<circle cx="35.2" cy="5.2" r="0.85" fill="#ffffff"/>' +
+                '<circle cx="43.8" cy="5.2" r="0.85" fill="#ffffff"/>' +
+              '</g></g>' +
+            '</g>' +
+          '</svg>';
+
+        TEAMS.forEach(function (team, i) {
+          // Faixa
+          var band = el('section', 'band');
+          band.style.background = team.color;
+          band.style.color = '#ffffff';
+          band.setAttribute('aria-label', 'Placar ' + team.name);
+          var inner = el('div', 'band-inner');
+          var minus = el('button', 'step-btn', '−');
+          minus.type = 'button';
+          minus.setAttribute('aria-label', 'Tirar 1 ponto de ' + team.name);
+          minus.addEventListener('click', function () { changeScore(i, -1); });
+          var center = el('div', 'band-center');
+          var score = el('div', 'score', '0');
+          var meta = el('div', 'band-meta');
+          // Sem o nome da cor escrito na faixa: a cor da faixa já
+          // identifica o jogador. Fica só a posição, sem botão de
+          // zerar na linha da cor.
+          var dots = el('span', 'team-dots');
+          dots.hidden = true;
+          dots.setAttribute('aria-hidden', 'true');
+          meta.appendChild(dots);
+          var badge = el('span', 'pos-badge', '1º');
+          badge.setAttribute('aria-label', 'Posição atual');
+          meta.appendChild(badge);
+          center.appendChild(score);
+          center.appendChild(meta);
+          var plus = el('button', 'step-btn', '+');
+          plus.type = 'button';
+          plus.setAttribute('aria-label', 'Somar 1 ponto para ' + team.name);
+          plus.addEventListener('click', function () { changeScore(i, 1); });
+          inner.appendChild(minus);
+          inner.appendChild(center);
+          inner.appendChild(plus);
+          band.appendChild(inner);
+          bandsEl.appendChild(band);
+          bandEls.push(band); scoreEls.push(score); badgeEls.push(badge);
+          bandBtnEls.push({ minus: minus, plus: plus }); bandDotEls.push(dots);
+
+          // Linha do ranking, sem o nome da cor escrito: a cor da
+          // pista e da manta do cavalinho já identifica o jogador
+          // (o nome fica só no rótulo para leitor de tela, no render)
+          var row = el('div', 'rank-row');
+          row.setAttribute('role', 'group');
+          row.style.setProperty('--team', team.color);
+          row.style.setProperty('--team-fg', team.fg);
+          var pos = el('span', 'rank-pos', '1º');
+          var star = el('span', 'rank-star', '★');
+          star.setAttribute('aria-hidden', 'true');
+          var track = el('div', 'rank-track');
+          var fill = el('div', 'rank-fill');
+          fill.style.backgroundColor = team.color;
+          track.appendChild(fill);
+          var horse = el('div', 'horse');
+          horse.setAttribute('aria-hidden', 'true');
+          var delta = el('span', 'delta-badge', '+1');
+          var flip = el('div', 'horse-flip');
+          flip.innerHTML = HORSE_SVG;
+          horse.appendChild(delta);
+          horse.appendChild(flip);
+          track.appendChild(horse);
+          // Sem pontuação na direita da linha: ela já está na faixa
+          row.appendChild(pos);
+          row.appendChild(star);
+          row.appendChild(track);
+          rankingRowsEl.appendChild(row);
+          rankRowEls.push(row); rankPosEls.push(pos); rankStarEls.push(star);
+          rankFillEls.push(fill);
+          rankTrackEls.push(track); rankHorseEls.push(horse); rankDeltaEls.push(delta);
+          gallopTimers.push(null);
+
+          // Linha da janela Cores
+          var crow = el('div', 'color-row');
+          var dot = el('span', 'color-dot');
+          dot.style.background = team.color;
+          var cname = el('span', 'color-name', team.name);
+          var seg = el('div', 'segmented');
+          var btnOn = el('button', '', 'Jogando');
+          btnOn.type = 'button';
+          btnOn.setAttribute('aria-label', team.name + ' jogando');
+          btnOn.addEventListener('click', function () { setActive(i, true); });
+          var btnOff = el('button', 'out', 'Fora');
+          btnOff.type = 'button';
+          btnOff.setAttribute('aria-label', team.name + ' fora');
+          btnOff.addEventListener('click', function () { setActive(i, false); });
+          seg.appendChild(btnOn);
+          seg.appendChild(btnOff);
+          crow.appendChild(dot);
+          crow.appendChild(cname);
+          crow.appendChild(seg);
+          $('colorList').appendChild(crow);
+          colorToggleEls.push({ on: btnOn, off: btnOff });
+
+          // Linha da janela Equipes: Solo ou o número da equipe.
+          // Cores com o mesmo número jogam juntas e viram uma
+          // linha só no placar, com os pontos somados.
+          var trow = el('div', 'color-row');
+          var tdot = el('span', 'color-dot');
+          tdot.style.background = team.color;
+          var tname = el('span', 'color-name', team.name);
+          var tseg = el('div', 'segmented teams');
+          var tbtns = [];
+          [0, 1, 2, 3].forEach(function (value) {
+            var tb = el('button', '', value === 0 ? 'Solo' : String(value));
+            tb.type = 'button';
+            tb.setAttribute('aria-label', value === 0
+              ? team.name + ' jogando sozinho'
+              : team.name + ' na equipe ' + value);
+            tb.addEventListener('click', function () { assignTeam(i, value); });
+            tseg.appendChild(tb);
+            tbtns.push(tb);
+          });
+          trow.appendChild(tdot);
+          trow.appendChild(tname);
+          trow.appendChild(tseg);
+          $('teamList').appendChild(trow);
+          teamToggleEls.push(tbtns);
+          teamRowEls.push(trow);
+          teamNameEls.push(tname);
+        });
+
+        /* Atalhos do cronômetro */
+        var shortcutBtns = [];
+        SHORTCUTS.forEach(function (seconds) {
+          var b = el('button', 'shortcut-btn', formatTime(seconds));
+          b.type = 'button';
+          b.addEventListener('click', function () { setTimerSeconds(seconds); });
+          $('shortcutGrid').appendChild(b);
+          shortcutBtns.push({ seconds: seconds, btn: b });
+        });
+
+        /* ---------- Formatação ---------- */
+        function formatTime(totalSeconds) {
+          var s = Math.max(0, Math.round(totalSeconds));
+          var m = Math.floor(s / 60);
+          var r = s % 60;
+          return m + ':' + (r < 10 ? '0' : '') + r;
+        }
+
+        /* ---------- Linhas do placar: cores sozinhas e equipes ---------- */
+        /* Cada linha do placar é uma "entrada": uma cor sozinha ou uma
+           equipe (cores marcadas com o mesmo número nos Ajustes).
+           A equipe tem uma linha só — faixa dividida nas cores dos
+           membros, um cavalinho só na pista — e os pontos dela são a
+           soma dos pontos dos membros. Quem representa a linha nos
+           elementos da tela é o primeiro membro; os outros membros
+           não têm faixa nem linha próprias enquanto estão na equipe.
+           Uma equipe com uma cor só jogando (a outra marcada fora, ou
+           ainda sem parceira) aparece como cor sozinha. */
+        function computeEntries() {
+          var groups = {};
+          var order = [];
+          TEAMS.forEach(function (_, i) {
+            if (!state.active[i]) return;
+            var t = state.teams[i];
+            var key = t > 0 ? 't' + t : 's' + i;
+            if (!groups[key]) {
+              groups[key] = { key: key, team: t, members: [] };
+              order.push(groups[key]);
+            }
+            groups[key].members.push(i);
+          });
+          order.forEach(function (entry) {
+            entry.rep = entry.members[0];
+            entry.isTeam = entry.members.length > 1;
+            entry.score = 0;
+            entry.members.forEach(function (m) { entry.score += state.scores[m]; });
+          });
+          return order;
+        }
+        function entryOfColor(entries, i) {
+          for (var k = 0; k < entries.length; k++) {
+            if (entries[k].members.indexOf(i) >= 0) return entries[k];
+          }
+          return null;
+        }
+        function entryNames(members, plus) {
+          var names = members.map(function (m) { return TEAMS[m].name; });
+          if (plus) return names.join(' + ');
+          if (names.length === 1) return names[0];
+          if (names.length === 2) return names[0] + ' e ' + names[1];
+          return names.slice(0, -1).join(', ') + ' e ' + names[names.length - 1];
+        }
+        /* Fundo da linha: cor sólida para quem joga sozinho; para a
+           equipe, a faixa (e a pista, e o campo da última jogada) se
+           divide em partes iguais nas cores dos membros, para ficar
+           claro quem joga junto naquela linha. */
+        function entryBackground(members) {
+          if (members.length === 1) return TEAMS[members[0]].color;
+          var stops = members.map(function (m, k) {
+            var from = (k * 100 / members.length).toFixed(2);
+            var to = ((k + 1) * 100 / members.length).toFixed(2);
+            return TEAMS[m].color + ' ' + from + '% ' + to + '%';
+          });
+          return 'linear-gradient(100deg, ' + stops.join(', ') + ')';
+        }
+
+        /* ---------- Ranking / posições ---------- */
+        /* O ranking é das linhas (equipes e cores sozinhas), pelos
+           pontos somados de cada uma. No modo invertido (o original
+           do Tacta: menos bolinhas expostas vence), quem tem menos
+           pontos somados é o primeiro lugar: a ordem do ranking e as
+           posições das faixas viram de cabeça para baixo, e a coroa
+           vai para o cavaleiro da linha com a menor pontuação. */
+        function computeRanking(entries) {
+          var sorted = entries.slice().sort(function (a, b) {
+            if (b.score !== a.score) {
+              return state.inverted ? a.score - b.score : b.score - a.score;
+            }
+            return a.rep - b.rep;
+          });
+          var positions = {};
+          var max = 0;
+          var min = null;
+          sorted.forEach(function (entry, order) {
+            if (entry.score > max) max = entry.score;
+            if (min === null || entry.score < min) min = entry.score;
+            if (order === 0 || entry.score !== sorted[order - 1].score) {
+              positions[entry.rep] = order + 1;
+            } else {
+              positions[entry.rep] = positions[sorted[order - 1].rep];
+            }
+          });
+          if (min === null) min = 0;
+          return {
+            sorted: sorted, positions: positions, max: max, min: min,
+            leader: state.inverted ? min : max,
+            entryCount: entries.length
+          };
+        }
+
+        /* Última jogada, para o campo ao lado do botão de pausar: quem
+           foi o último jogador a mexer no placar e quantos pontos ele
+           somou e quantos tiraram dele nessa jogada, contados em
+           separado, sem descontar um do outro. Toques seguidos na
+           mesma cor acumulam nas duas contagens, em qualquer ordem
+           (Azul −1 e depois +2 mostra "+2" com o bloquinho "−1" ao
+           lado; Azul +2 e depois −1 mostra o mesmo). Quando outro
+           jogador soma ou perde ponto, é uma nova jogada: o campo
+           troca para ele e a contagem anterior, inclusive a negativa,
+           some. Lido do histórico, então desfazer, zerar e reabrir o
+           placar já mostram o valor certo: zerar aquele jogador ou
+           zerar tudo limpa o campo, e zerar outro jogador não muda a
+           jogada mostrada. */
+        function computeLastPlay(history, entries) {
+          var targetKey = null;
+          var target = null;
+          var gain = 0;
+          var loss = 0;
+          var zeroed = [false, false, false, false, false, false];
+          for (var i = history.length - 1; i >= 0; i--) {
+            var entry = history[i];
+            if (entry.t === 'zeroAll') break;
+            if (entry.t === 'zero') {
+              if (target && target.members.indexOf(entry.c) >= 0) break;
+              if (!target) zeroed[entry.c] = true;
+              continue;
+            }
+            // entry.t === 'add' ou 'sub': a jogada é da linha
+            // (equipe ou cor sozinha) a que aquela cor pertence
+            var line = entryOfColor(entries, entry.c);
+            var key = line ? line.key : 's' + entry.c;
+            if (!target) {
+              if (zeroed[entry.c]) return null;
+              targetKey = key;
+              target = line || { rep: entry.c, members: [entry.c] };
+            } else if (key !== targetKey) {
+              break; // outra linha mexeu: a jogada dela é a nova
+            }
+            if (entry.t === 'add') gain++;
+            else loss++;
+          }
+          if (!target) return null;
+          return { rep: target.rep, members: target.members, gain: gain, loss: loss };
+        }
+
+        var lastGainSignature = null;
+        function updateLastGain(entries) {
+          var play = computeLastPlay(state.history, entries);
+          var signature = play
+            ? play.members.join(',') + ':' + play.gain + ':' + play.loss : '';
+          if (signature === lastGainSignature) return;
+          var firstRender = lastGainSignature === null;
+          lastGainSignature = signature;
+          if (play) {
+            var who = (play.members.length > 1 ? 'equipe ' : '') +
+              entryNames(play.members);
+            var gainText = '+' + play.gain + (play.gain === 1 ? ' ponto' : ' pontos');
+            var lossText = '−' + play.loss + (play.loss === 1 ? ' ponto' : ' pontos');
+            lastGainEl.classList.add('has-gain');
+            // Fundo dividido nas cores da equipe, como na faixa
+            lastGainEl.style.background = entryBackground(play.members);
+            if (play.gain > 0 && play.loss > 0) {
+              // As duas contagens lado a lado: positiva e, no
+              // bloquinho ao lado, a negativa.
+              lastGainEl.classList.add('has-both');
+              lastGainNumberEl.textContent = '+' + play.gain;
+              lastGainLossEl.textContent = '−' + play.loss;
+              lastGainLossEl.hidden = false;
+              lastGainEl.setAttribute('aria-label',
+                'Última jogada: ' + who + ', ' + gainText + ' e ' + lossText);
+            } else if (play.gain > 0) {
+              lastGainEl.classList.remove('has-both');
+              lastGainNumberEl.textContent = '+' + play.gain;
+              lastGainLossEl.hidden = true;
+              lastGainEl.setAttribute('aria-label',
+                'Última jogada: ' + who + ', ' + gainText);
+            } else {
+              lastGainEl.classList.remove('has-both');
+              lastGainNumberEl.textContent = '−' + play.loss;
+              lastGainLossEl.hidden = true;
+              lastGainEl.setAttribute('aria-label',
+                'Última jogada: ' + who + ', ' + lossText);
+            }
+          } else {
+            lastGainEl.classList.remove('has-gain');
+            lastGainEl.classList.remove('has-both');
+            lastGainEl.style.background = '';
+            lastGainNumberEl.textContent = '—';
+            lastGainLossEl.hidden = true;
+            lastGainEl.setAttribute('aria-label', 'Nenhum ponto ainda');
+          }
+          if (play && !firstRender && !reducedMotion) {
+            lastGainEl.classList.remove('pop');
+            void lastGainEl.offsetWidth;
+            lastGainEl.classList.add('pop');
+          }
+        }
+
+        /* Posição de cada cavalinho na pista, em % (ver RACE_* acima):
+           linear nos pontos, então 1 ponto de diferença é sempre um
+           passo inteiro na tela, em qualquer altura do placar. */
+        function raceStep(spread) {
+          return spread > 0
+            ? Math.min(RACE_STEP_MAX, RACE_SPAN_MAX / spread)
+            : RACE_STEP_MAX;
+        }
+        /* Câmera enquadrada para o pelotão caber na pista: o líder não
+           passa de RACE_MAX_PCT nem o último fica antes de RACE_MIN_PCT.
+           No desenho usa-se a câmera enquadrada sem mexer no estado,
+           para tirar e pôr uma cor de volta não deslocar a corrida. */
+        function framedRaceCamera(camera, min, max, step) {
+          var low = max - (RACE_MAX_PCT - RACE_BASE) / step;
+          var high = min - (RACE_MIN_PCT - RACE_BASE) / step;
+          return Math.min(Math.max(camera, low), high);
+        }
+        function racePct(score, camera, step) {
+          var pct = RACE_BASE + (score - camera) * step;
+          return Math.min(RACE_MAX_PCT, Math.max(RACE_MIN_PCT, pct));
+        }
+        /* Valor de corrida de cada linha: no modo normal é a
+           pontuação somada; no invertido é a pontuação negada, então
+           quem tem menos pontos fica na frente da pista e toda a
+           câmera e a ilusão de corrida funcionam igual, só que ao
+           contrário (tirar ponto é que faz o cavalinho avançar). */
+        function raceValueEntry(entry) {
+          return state.inverted ? -entry.score : entry.score;
+        }
+        function activeRaceStats() {
+          var entries = computeEntries();
+          var min = null, max = null;
+          entries.forEach(function (entry) {
+            var v = raceValueEntry(entry);
+            if (min === null || v < min) min = v;
+            if (max === null || v > max) max = v;
+          });
+          return {
+            count: entries.length,
+            min: min === null ? 0 : min,
+            max: max === null ? 0 : max
+          };
+        }
+        function syncRaceCamera() {
+          var stats = activeRaceStats();
+          state.raceCamera = framedRaceCamera(
+            state.raceCamera, stats.min, stats.max, raceStep(stats.max - stats.min));
+        }
+        /* Ponto somado: com o líder longe da ponta, a câmera fica parada
+           e só quem pontuou anda, um passo inteiro. Perto da ponta, a
+           câmera acompanha uma fração de ponto a cada soma — quem
+           pontuou anda quase o passo inteiro e os outros recuam só
+           essa fração, atrás do impulso do galope. */
+        function adjustRaceAfterGain() {
+          var stats = activeRaceStats();
+          var step = raceStep(stats.max - stats.min);
+          var leaderPct = RACE_BASE + (stats.max - state.raceCamera) * step;
+          if (leaderPct > RACE_CAMERA_AT && stats.count > 0) {
+            state.raceCamera += Math.min(0.5, 1.15 / stats.count);
+          }
+          syncRaceCamera();
+        }
+        /* Ponto tirado: a câmera volta 0,75 ponto, então quem perdeu
+           recua só um quarto de passo e os outros avançam três quartos
+           de passo, passando por ele — ninguém anda para trás de verdade. */
+        function adjustRaceAfterLoss(cameraBack) {
+          state.raceCamera -= cameraBack;
+          syncRaceCamera();
+        }
+
+        /* Faz um cavalinho galopar para a frente, com impulso (surge),
+           e, para quem mexeu no placar, balãozinho +1/−1.
+           Todos galopam a cada ponto: quem pontuou com impulso maior,
+           quem perdeu ponto com impulso menor que os outros. */
+        function gallop(i, surge, label, duration) {
+          var horse = rankHorseEls[i];
+          if (!horse || rankRowEls[i].hidden) return;
+          if (gallopTimers[i]) window.clearTimeout(gallopTimers[i]);
+          horse.style.setProperty('--surge', surge);
+          horse.classList.remove('galloping');
+          void horse.offsetWidth; // reinicia a animação a cada toque
+          horse.classList.add('galloping');
+          var badge = rankDeltaEls[i];
+          if (label) {
+            badge.textContent = label;
+            badge.classList.remove('show');
+            void badge.offsetWidth;
+            badge.classList.add('show');
+          } else {
+            badge.classList.remove('show');
+          }
+          gallopTimers[i] = window.setTimeout(function () {
+            horse.classList.remove('galloping');
+            badge.classList.remove('show');
+            gallopTimers[i] = null;
+          }, duration || 980);
+        }
+
+        function render(animateRanking, popIndex, horseInfo) {
+          var entries = computeEntries();
+          var ranking = computeRanking(entries);
+          var byRep = {};
+          entries.forEach(function (entry) { byRep[entry.rep] = entry; });
+
+          // Modo invertido bem visível: faixa no topo, moldura ao
+          // redor da tela inteira e o botão cheio no roxo
+          document.body.classList.toggle('is-inverted', state.inverted);
+          invertedBannerEl.hidden = !state.inverted;
+          invertBtn.setAttribute('aria-pressed', state.inverted ? 'true' : 'false');
+          rankingEl.setAttribute('aria-label', state.inverted
+            ? 'Ranking do modo invertido: menos pontos em primeiro lugar'
+            : 'Ranking');
+
+          // Faixas: uma linha por equipe ou cor sozinha. A faixa da
+          // equipe se divide nas cores dos membros, mostra os pontos
+          // somados e as bolinhas de quem joga junto; os outros
+          // membros não têm faixa própria.
+          TEAMS.forEach(function (team, i) {
+            var entry = byRep[i];
+            bandEls[i].hidden = !entry;
+            if (!entry) return;
+            bandEls[i].style.background = entryBackground(entry.members);
+            bandEls[i].setAttribute('aria-label', entry.isTeam
+              ? 'Placar da equipe ' + entryNames(entry.members)
+              : 'Placar ' + team.name);
+            bandBtnEls[i].minus.setAttribute('aria-label', entry.isTeam
+              ? 'Tirar 1 ponto da equipe ' + entryNames(entry.members)
+              : 'Tirar 1 ponto de ' + team.name);
+            bandBtnEls[i].plus.setAttribute('aria-label', entry.isTeam
+              ? 'Somar 1 ponto para a equipe ' + entryNames(entry.members)
+              : 'Somar 1 ponto para ' + team.name);
+            scoreEls[i].textContent = String(entry.score);
+            badgeEls[i].textContent = ranking.positions[i] + 'º';
+            bandDotEls[i].hidden = !entry.isTeam;
+            bandDotEls[i].innerHTML = '';
+            if (entry.isTeam) {
+              entry.members.forEach(function (m) {
+                var dot = el('span', 'team-dot');
+                dot.style.background = TEAMS[m].color;
+                bandDotEls[i].appendChild(dot);
+              });
+            }
+          });
+          if (popIndex != null && scoreEls[popIndex]) {
+            var s = scoreEls[popIndex];
+            s.classList.remove('pop');
+            void s.offsetWidth;
+            s.classList.add('pop');
+          }
+
+          // Altura das linhas do ranking conforme a quantidade de linhas
+          rankingEl.classList.toggle('count-mid', ranking.entryCount === 3 || ranking.entryCount === 4);
+          rankingEl.classList.toggle('count-few', ranking.entryCount < 3);
+
+          // Ranking com animação FLIP, uma linha por equipe/cor
+          var firstTops = null;
+          if (animateRanking && !reducedMotion) {
+            firstTops = {};
+            ranking.sorted.forEach(function (entry) {
+              firstTops[entry.rep] = rankRowEls[entry.rep].getBoundingClientRect().top;
+            });
+          }
+          ranking.sorted.forEach(function (entry) {
+            rankingRowsEl.appendChild(rankRowEls[entry.rep]);
+          });
+          TEAMS.forEach(function (_, i) {
+            if (!byRep[i]) {
+              rankingRowsEl.appendChild(rankRowEls[i]);
+              rankRowEls[i].hidden = true;
+            }
+          });
+          var step = raceStep(ranking.max - ranking.min);
+          // A câmera vive nos valores de corrida (negados no modo
+          // invertido), então o enquadramento usa esses extremos
+          var raceMin = state.inverted ? -ranking.max : ranking.min;
+          var raceMax = state.inverted ? -ranking.min : ranking.max;
+          var camera = framedRaceCamera(state.raceCamera, raceMin, raceMax, step);
+          entries.forEach(function (entry) {
+            var i = entry.rep;
+            rankRowEls[i].hidden = false;
+            rankPosEls[i].textContent = ranking.positions[i] + 'º';
+            // Líder é a maior pontuação no modo normal e a menor
+            // no invertido; sem ponto ainda, ninguém usa coroa
+            var isLeader = ranking.max > 0 && entry.score === ranking.leader;
+            rankStarEls[i].classList.toggle('on', isLeader);
+            // Coroa sempre no cavaleiro em primeiro lugar (em
+            // empate, em todos os empatados); sem ponto ainda,
+            // ninguém usa coroa
+            rankHorseEls[i].classList.toggle('is-leader', isLeader);
+            rankRowEls[i].setAttribute('aria-label',
+              (entry.isTeam ? 'Equipe ' + entryNames(entry.members) : TEAMS[i].name) +
+              ': ' + ranking.positions[i] + 'º lugar, ' +
+              entry.score + (entry.score === 1 ? ' ponto' : ' pontos') +
+              (isLeader ? ', em primeiro lugar, com coroa' : ''));
+            // Pista dividida nas cores da equipe; manta na cor do
+            // primeiro membro e casaco do cavaleiro na do segundo
+            rankRowEls[i].style.setProperty('--team', TEAMS[entry.members[0]].color);
+            rankRowEls[i].style.setProperty('--team2',
+              TEAMS[entry.members.length > 1 ? entry.members[1] : entry.members[0]].color);
+            rankFillEls[i].style.background = entryBackground(entry.members);
+            rankDeltaEls[i].style.background = entryBackground(entry.members);
+            var pct = racePct(raceValueEntry(entry), camera, step);
+            rankFillEls[i].style.width = pct + '%';
+            rankFillEls[i].classList.toggle('has-points', pct > 0);
+            rankHorseEls[i].style.setProperty('--pct', pct + '%');
+          });
+          if (firstTops) {
+            ranking.sorted.forEach(function (entry) {
+              var i = entry.rep;
+              var delta = firstTops[i] - rankRowEls[i].getBoundingClientRect().top;
+              if (delta) {
+                var row = rankRowEls[i];
+                row.style.transition = 'none';
+                row.style.transform = 'translateY(' + delta + 'px)';
+                void row.offsetWidth;
+                row.style.transition = 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)';
+                row.style.transform = '';
+                window.setTimeout(function () { row.style.transition = ''; }, 480);
+              }
+            });
+          }
+
+          // Últimos pontos adicionados e Desfazer
+          updateLastGain(entries);
+          undoBtn.disabled = state.history.length === 0;
+
+          // Janela Cores e subtítulos dos Ajustes
+          TEAMS.forEach(function (team, i) {
+            var t = colorToggleEls[i];
+            t.on.classList.toggle('selected', state.active[i]);
+            t.on.style.background = state.active[i] ? team.color : '';
+            t.on.style.color = state.active[i] ? team.fg : '';
+            t.on.setAttribute('aria-pressed', state.active[i] ? 'true' : 'false');
+            t.off.classList.toggle('selected', !state.active[i]);
+            t.off.setAttribute('aria-pressed', !state.active[i] ? 'true' : 'false');
+          });
+          var activeColors = state.active.filter(Boolean).length;
+          $('colorsSub').textContent = activeColors + ' jogando';
+          $('timerSub').textContent = formatTime(state.timerSeconds);
+
+          // Janela Equipes: número marcado em cada cor, resumo de
+          // quem joga junto e aviso de equipe com uma cor só
+          TEAMS.forEach(function (team, i) {
+            teamToggleEls[i].forEach(function (btn, value) {
+              btn.classList.toggle('selected', state.teams[i] === value);
+              btn.setAttribute('aria-pressed', state.teams[i] === value ? 'true' : 'false');
+            });
+            teamRowEls[i].classList.toggle('is-out', !state.active[i]);
+            teamNameEls[i].textContent = team.name + (state.active[i] ? '' : ' (fora)');
+          });
+          var teamEntries = entries.filter(function (entry) { return entry.isTeam; });
+          var soloLines = entries.length - teamEntries.length;
+          $('teamsSub').textContent = teamEntries.length === 0
+            ? 'Cada cor sozinha'
+            : teamEntries.length === 1
+              ? entryNames(teamEntries[0].members, true)
+              : teamEntries.length + ' equipes';
+          $('teamsSummary').textContent = teamEntries.length === 0
+            ? 'Nenhuma equipe ainda: cada cor está numa linha só no placar.'
+            : teamEntries.map(function (entry) {
+                return entryNames(entry.members, true);
+              }).join(' · ') +
+              (soloLines > 0
+                ? ' · ' + soloLines + (soloLines === 1 ? ' cor sozinha' : ' cores sozinhas')
+                : '');
+          var singleTeams = [];
+          [1, 2, 3].forEach(function (t) {
+            var playing = 0;
+            TEAMS.forEach(function (_, i) {
+              if (state.active[i] && state.teams[i] === t) playing++;
+            });
+            if (playing === 1) singleTeams.push(t);
+          });
+          $('teamsWarning').textContent = singleTeams.length === 0 ? ''
+            : (singleTeams.length === 1
+                ? 'A Equipe ' + singleTeams[0] + ' está com uma cor só jogando'
+                : 'As Equipes ' + singleTeams.join(', ') + ' estão com uma cor só jogando') +
+              ': marque outra cor com o mesmo número para formar a equipe.';
+          $('clearTeamsBtn').hidden = !state.teams.some(function (v) { return v > 0; });
+
+          // Galope de todos: a linha que mexeu no placar com impulso
+          // maior ao somar (e menor ao tirar ponto); as outras sempre
+          // para a frente
+          if (horseInfo) {
+            if (horseInfo.all) {
+              entries.forEach(function (entry) {
+                gallop(entry.rep, '13%', null, 980);
+              });
+            } else if (horseInfo.index != null) {
+              entries.forEach(function (entry) {
+                if (entry.rep === horseInfo.index) {
+                  gallop(entry.rep, horseInfo.kind === 'gain' ? '21%' : '9%',
+                         horseInfo.label, 1050);
+                } else {
+                  gallop(entry.rep, horseInfo.kind === 'lose' ? '20%' : '12%',
+                         null, 900);
+                }
+              });
+            }
+          }
+        }
+
+        function pushHistory(entry) {
+          state.history.push(entry);
+          if (state.history.length > HISTORY_LIMIT) {
+            state.history = state.history.slice(-HISTORY_LIMIT);
+          }
+        }
+
+        /* ---------- Ações de placar ---------- */
+        function changeScore(i, delta) {
+          var entry = entryOfColor(computeEntries(), i);
+          if (!entry) return;
+          if (delta < 0 && entry.score <= 0) return; // nada acontece, cronômetro não reinicia
+          /* O ponto é da linha (equipe ou cor sozinha). Dentro da
+             equipe, ele fica registrado no membro com menos pontos
+             ao somar, e sai do membro com mais pontos ao tirar —
+             assim os membros ficam equilibrados e, se a equipe se
+             desfizer no meio do jogo, os pontos se repartem em vez
+             de irem todos para uma cor só. */
+          var target = entry.members[0];
+          entry.members.forEach(function (m) {
+            if (delta > 0 ? state.scores[m] < state.scores[target]
+                          : state.scores[m] > state.scores[target]) {
+              target = m;
+            }
+          });
+          pushHistory({ t: delta > 0 ? 'add' : 'sub', c: target, prev: state.scores[target] });
+          state.scores[target] = Math.max(0, state.scores[target] + delta);
+          // Na corrida, "ganhar" é melhorar de posição: somar ponto
+          // no modo normal, tirar ponto no invertido. Quem piora
+          // galopa com impulso menor e os outros passam por ele,
+          // como já acontecia ao tirar ponto no modo normal.
+          var raceGain = state.inverted ? delta < 0 : delta > 0;
+          if (raceGain) adjustRaceAfterGain();
+          else adjustRaceAfterLoss(0.75);
+          save();
+          render(true, entry.rep, { index: entry.rep, kind: raceGain ? 'gain' : 'lose', label: delta > 0 ? '+1' : '−1' });
+          // Barulhinho de galope nos dois sentidos, com sons
+          // diferentes: somar e diminuir não soam igual. No modo
+          // invertido os sons trocam junto com o sentido do jogo:
+          // somar ponto (que piora a posição) toca o galope pesado
+          // de diminuir, e tirar ponto (que melhora) toca o galope
+          // animado de somar — o som segue quem está ganhando.
+          playGallopSound(raceGain ? 'add' : 'sub');
+          timerOnPoint();
+        }
+
+        function zeroAll() {
+          pushHistory({ t: 'zeroAll', prev: state.scores.slice() });
+          state.scores = [0, 0, 0, 0, 0, 0];
+          state.raceCamera = 0; // corrida nova: todos de volta à largada
+          save();
+          render(true, null, null);
+          // Zerar tudo zera inclusive o cronômetro: volta ao tempo
+          // cheio, parado e pronto (e silencia o alarme, se estiver
+          // tocando), em qualquer estado — contando, pausado, na
+          // espera ou esgotado.
+          resetTimerReady();
+        }
+
+        undoBtn.addEventListener('click', function () {
+          var entry = state.history.pop();
+          if (!entry) return;
+          var horseInfo = null;
+          var lineRep = null;
+          if (entry.t === 'zeroAll') {
+            var wentUp = entry.prev.some(function (s, i) { return s > state.scores[i]; });
+            state.scores = entry.prev.slice();
+            // Câmera de volta ao enquadramento do pelotão restaurado
+            var stats = activeRaceStats();
+            state.raceCamera = stats.min;
+            syncRaceCamera();
+            if (wentUp) horseInfo = { all: true };
+          } else {
+            var diff = entry.prev - state.scores[entry.c];
+            state.scores[entry.c] = entry.prev;
+            // A linha daquela cor (a equipe dela, se tiver) é quem
+            // galopa e pisca o número ao desfazer
+            var lineEntry = entryOfColor(computeEntries(), entry.c);
+            lineRep = lineEntry ? lineEntry.rep : null;
+            // Desfazer também respeita o modo: no invertido, voltar
+            // a ter menos pontos é que faz o cavalinho avançar
+            var raceDiff = state.inverted ? -diff : diff;
+            if (raceDiff < 0) adjustRaceAfterLoss(0.75);
+            else if (raceDiff > 0) adjustRaceAfterGain();
+            if (diff !== 0 && lineRep !== null) {
+              horseInfo = {
+                index: lineRep,
+                kind: raceDiff > 0 ? 'gain' : 'lose',
+                label: diff > 0 ? '+' + diff : '−' + Math.abs(diff)
+              };
+            }
+          }
+          save();
+          render(true, entry.t === 'zeroAll' ? null : lineRep, horseInfo);
+          // Desfazer não dispara o cronômetro.
+        });
+
+        /* ---------- Modo invertido ---------- */
+        /* Liga e desliga na hora, sem mexer nos pontos: só muda quem
+           é o primeiro (menos pontos somados vence), a ordem do
+           ranking, a coroa e quem vai na frente da pista. A câmera
+           reenquadra o pelotão nos novos valores de corrida e todos
+           os cavalinhos galopam para os novos lugares. O modo fica
+           salvo: reabrir o placar volta do jeito que estava, e
+           "Zerar tudo" não desliga o modo. */
+        invertBtn.addEventListener('click', function () {
+          state.inverted = !state.inverted;
+          var stats = activeRaceStats();
+          state.raceCamera = stats.min;
+          syncRaceCamera();
+          save();
+          render(true, null, { all: true });
+        });
+
+        /* ---------- Cores ativas ---------- */
+        function setActive(i, on) {
+          if (state.active[i] === on) return;
+          if (!on) {
+            var count = state.active.filter(Boolean).length;
+            if (count <= 1) {
+              colorsWarningEl.textContent = 'Pelo menos uma cor precisa ficar ativa.';
+              return;
+            }
+          }
+          colorsWarningEl.textContent = '';
+          state.active[i] = on;
+          save();
+          render(false, null);
+        }
+
+        /* ---------- Equipes ---------- */
+        /* Marcar o número da equipe numa cor junta as cores de mesmo
+           número numa linha só, com os pontos somados; voltar para
+           Solo separa a cor de novo. Não mexe nos pontos de ninguém:
+           a câmera reenquadra a corrida nos novos totais e todos os
+           cavalinhos galopam para os novos lugares. A configuração
+           fica salva ao reabrir, e "Zerar tudo" não desfaz as
+           equipes. */
+        function assignTeam(i, value) {
+          if (state.teams[i] === value) return;
+          state.teams[i] = value;
+          var stats = activeRaceStats();
+          state.raceCamera = stats.min;
+          syncRaceCamera();
+          save();
+          render(true, null, { all: true });
+        }
+        $('clearTeamsBtn').addEventListener('click', function () {
+          if (!state.teams.some(function (v) { return v > 0; })) return;
+          state.teams = [0, 0, 0, 0, 0, 0];
+          var stats = activeRaceStats();
+          state.raceCamera = stats.min;
+          syncRaceCamera();
+          save();
+          render(true, null, { all: true });
+        });
+
+        /* ---------- Cronômetro ---------- */
+        // estados: ready | waiting | running | paused | expired
+        var timerState = 'ready';
+        var remainingMs = state.timerSeconds * 1000; // válido em ready/paused
+        var endAt = 0;      // timestamp do fim (running)
+        var waitEndsAt = 0; // timestamp do fim da espera de 2 s (waiting)
+        var alarmSilenced = false;
+
+        var audioCtx = null;
+        var alarmGain = null;
+        var alarmOscillators = [];
+        var gallopGain = null;
+        var gallopNoiseBuffer = null;
+        var userInteracted = false;
+
+        function unlockAudio() {
+          userInteracted = true;
+          try {
+            if (!audioCtx) {
+              var AC = window.AudioContext || window.webkitAudioContext;
+              if (!AC) return;
+              audioCtx = new AC();
+            }
+            if (audioCtx.state === 'suspended') {
+              var p = audioCtx.resume();
+              if (p && p.catch) p.catch(function () {});
+            }
+          } catch (e) { /* sem áudio */ }
+        }
+        document.addEventListener('pointerdown', unlockAudio, true);
+        document.addEventListener('keydown', unlockAudio, true);
+
+        function playAlarm() {
+          stopAlarmSound();
+          if (!audioCtx) return;
+          try {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            alarmGain = audioCtx.createGain();
+            alarmGain.gain.value = 1;
+            alarmGain.connect(audioCtx.destination);
+            var t0 = audioCtx.currentTime + 0.05;
+            var beepDur = 0.18, beepStep = 0.30, seriesStep = 3 * beepStep + 0.45;
+            for (var s = 0; s < 4; s++) {
+              for (var b = 0; b < 3; b++) {
+                var start = t0 + s * seriesStep + b * beepStep;
+                var osc = audioCtx.createOscillator();
+                osc.type = 'square';
+                osc.frequency.value = 880;
+                var g = audioCtx.createGain();
+                g.gain.setValueAtTime(0.0001, start);
+                g.gain.exponentialRampToValueAtTime(0.22, start + 0.015);
+                g.gain.setValueAtTime(0.22, start + beepDur - 0.03);
+                g.gain.exponentialRampToValueAtTime(0.0001, start + beepDur);
+                osc.connect(g);
+                g.connect(alarmGain);
+                osc.start(start);
+                osc.stop(start + beepDur + 0.05);
+                alarmOscillators.push(osc);
+              }
+            }
+          } catch (e) { /* sem áudio */ }
+        }
+        function stopAlarmSound() {
+          alarmOscillators.forEach(function (osc) {
+            try { osc.stop(); } catch (e) {}
+            try { osc.disconnect(); } catch (e) {}
+          });
+          alarmOscillators = [];
+          if (alarmGain) {
+            try { alarmGain.disconnect(); } catch (e) {}
+            alarmGain = null;
+          }
+        }
+
+        /* Barulhinhos do cavalinho galopando ao mexer nos pontos:
+           batidas de casco (clip-clop) sintetizadas, em grupos de
+           quatro com uma pausinha entre eles (a fase em que o cavalo
+           "voa"), no ritmo do galope da animação (~0,95 s). Sem
+           arquivo de áudio: cada casco é um "toc" curto + um baque
+           grave + um estalinho de ruído, para soar também no
+           alto-falante do celular.
+           Somar e diminuir têm sons diferentes, para dar para
+           distinguir de ouvido, sem olhar a tela:
+           - somar ('add'): galope rápido e animado, cascos claros e
+             agudos, acelerando e subindo de tom a cada ciclo, como
+             quem se lança para a frente;
+           - diminuir ('sub'): galope mais lento e pesado, cascos
+             graves e abafados, desacelerando e descendo de tom,
+             terminando com duas batidas espaçadas, como quem vai
+             parando. */
+        function playGallopSound(kind) {
+          if (!audioCtx) return;
+          try {
+            if (audioCtx.state === 'suspended') {
+              var p = audioCtx.resume();
+              if (p && p.catch) p.catch(function () {});
+            }
+            // Toque rápido repetido reinicia o galope, sem empilhar sons.
+            if (gallopGain) {
+              try { gallopGain.disconnect(); } catch (e) {}
+              gallopGain = null;
+            }
+            gallopGain = audioCtx.createGain();
+            gallopGain.gain.value = 0.9;
+            gallopGain.connect(audioCtx.destination);
+
+            if (!gallopNoiseBuffer) {
+              var len = Math.floor(audioCtx.sampleRate * 0.08);
+              gallopNoiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+              var data = gallopNoiseBuffer.getChannelData(0);
+              for (var n = 0; n < len; n++) data[n] = Math.random() * 2 - 1;
+            }
+
+            var t0 = audioCtx.currentTime + 0.02;
+            var hoofStrength = [0.75, 0.9, 1, 0.85];
+            // Cascos um pouco diferentes entre si, como num galope de
+            // verdade (nenhum casco soa exatamente igual ao outro)
+            var hoofPitch = [1, 1.12, 0.94, 1.06];
+            var cycle, h;
+            if (kind === 'sub') {
+              // Diminuir: dois ciclos lentos e pesados, cada um mais
+              // espaçado, mais grave e mais fraco que o anterior, e
+              // duas batidas finais bem espaçadas, parando.
+              var subCycles = [
+                { start: 0,    gap: 0.085, pitch: 0.78, strength: 1 },
+                { start: 0.44, gap: 0.10,  pitch: 0.70, strength: 0.85 }
+              ];
+              for (cycle = 0; cycle < subCycles.length; cycle++) {
+                var sc = subCycles[cycle];
+                for (h = 0; h < 4; h++) {
+                  playHoof(t0 + sc.start + h * sc.gap,
+                           hoofStrength[h] * sc.strength,
+                           hoofPitch[h] * sc.pitch,
+                           h % 2 === 0 ? -0.18 : 0.18, true);
+                }
+              }
+              playHoof(t0 + 0.92, 0.6, 0.62, -0.18, true);
+              playHoof(t0 + 1.06, 0.45, 0.58, 0.18, true);
+            } else {
+              // Somar: três ciclos rápidos e claros, acelerando e
+              // subindo de tom, como quem se lança para a frente.
+              var addCycles = [
+                { start: 0,    gap: 0.065, pitch: 1,    strength: 1 },
+                { start: 0.31, gap: 0.06,  pitch: 1.08, strength: 1 },
+                { start: 0.60, gap: 0.055, pitch: 1.16, strength: 0.8 }
+              ];
+              for (cycle = 0; cycle < addCycles.length; cycle++) {
+                var ac = addCycles[cycle];
+                for (h = 0; h < 4; h++) {
+                  playHoof(t0 + ac.start + h * ac.gap,
+                           hoofStrength[h] * ac.strength,
+                           hoofPitch[h] * ac.pitch,
+                           h % 2 === 0 ? -0.18 : 0.18, false);
+                }
+              }
+            }
+          } catch (e) { /* sem áudio, o placar segue funcionando */ }
+        }
+
+        /* Um casco. Abafado (muffled, o som de diminuir): menos
+           "toc" e menos estalinho, mais baque grave e um pouquinho
+           mais de duração — casco pesado, sem o brilho do galope
+           animado de somar. */
+        function playHoof(start, strength, pitch, pan, muffled) {
+          var out = gallopGain;
+          if (audioCtx.createStereoPanner) {
+            var panner = audioCtx.createStereoPanner();
+            panner.pan.value = pan;
+            panner.connect(gallopGain);
+            out = panner;
+          }
+          // "Toc" do casco: ressonância curta, audível no celular
+          var knock = audioCtx.createOscillator();
+          knock.type = 'triangle';
+          knock.frequency.setValueAtTime(720 * pitch, start);
+          knock.frequency.exponentialRampToValueAtTime(430 * pitch, start + 0.06);
+          var knockGain = audioCtx.createGain();
+          knockGain.gain.setValueAtTime(0.0001, start);
+          knockGain.gain.exponentialRampToValueAtTime((muffled ? 0.17 : 0.30) * strength, start + 0.006);
+          knockGain.gain.exponentialRampToValueAtTime(0.0001, start + (muffled ? 0.095 : 0.075));
+          knock.connect(knockGain);
+          knockGain.connect(out);
+          knock.start(start);
+          knock.stop(start + 0.1);
+          // Baque grave do peso do cavalo
+          var thump = audioCtx.createOscillator();
+          thump.type = 'sine';
+          thump.frequency.setValueAtTime(155 * pitch, start);
+          thump.frequency.exponentialRampToValueAtTime(78 * pitch, start + 0.09);
+          var thumpGain = audioCtx.createGain();
+          thumpGain.gain.setValueAtTime(0.0001, start);
+          thumpGain.gain.exponentialRampToValueAtTime((muffled ? 0.58 : 0.50) * strength, start + 0.008);
+          thumpGain.gain.exponentialRampToValueAtTime(0.0001, start + (muffled ? 0.14 : 0.11));
+          thump.connect(thumpGain);
+          thumpGain.connect(out);
+          thump.start(start);
+          thump.stop(start + 0.13);
+          // Estalinho seco do impacto do casco no chão
+          var noise = audioCtx.createBufferSource();
+          noise.buffer = gallopNoiseBuffer;
+          var band = audioCtx.createBiquadFilter();
+          band.type = 'bandpass';
+          band.frequency.value = (muffled ? 1050 : 1900) * pitch;
+          band.Q.value = 0.9;
+          var noiseGain = audioCtx.createGain();
+          noiseGain.gain.setValueAtTime(0.0001, start);
+          noiseGain.gain.exponentialRampToValueAtTime((muffled ? 0.09 : 0.20) * strength, start + 0.004);
+          noiseGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.04);
+          noise.connect(band);
+          band.connect(noiseGain);
+          noiseGain.connect(out);
+          noise.start(start);
+          noise.stop(start + 0.06);
+        }
+        function vibrate(pattern) {
+          if (!userInteracted) return; // navegador bloqueia antes do primeiro toque
+          try {
+            if (navigator.vibrate) navigator.vibrate(pattern);
+          } catch (e) { /* sem vibração */ }
+        }
+        function silenceAlarm() {
+          stopAlarmSound();
+          vibrate(0);
+          alarmSilenced = true;
+          updateTimerUI(true);
+        }
+
+        var lastTimerText = '', lastStatusText = '', lastPlayIcon = '';
+        function currentRemainingMs(now) {
+          if (timerState === 'running') return Math.max(0, endAt - now);
+          if (timerState === 'expired') return 0;
+          if (timerState === 'waiting') return state.timerSeconds * 1000;
+          return remainingMs;
+        }
+        function updateTimerUI(force) {
+          var now = Date.now();
+          var text = formatTime(Math.ceil(currentRemainingMs(now) / 1000));
+          var status;
+          if (timerState === 'waiting') {
+            var waitLeft = Math.max(1, Math.ceil((waitEndsAt - now) / 1000));
+            status = 'Começa em ' + waitLeft + ' s';
+          } else if (timerState === 'running') status = 'Contando';
+          else if (timerState === 'paused') status = 'Pausado';
+          else if (timerState === 'expired') status = 'Tempo esgotado!';
+          else status = ''; // pronto: sem texto embaixo do cronômetro
+
+          if (force || text !== lastTimerText) {
+            timerTimeEl.textContent = text;
+            lastTimerText = text;
+            headerLine2El.classList.toggle('timer-long', text.length > 4);
+          }
+          if (force || status !== lastStatusText) { timerStatusEl.textContent = status; lastStatusText = status; }
+
+          var icon = (timerState === 'running' || timerState === 'waiting') ? '⏸︎' : '▶︎';
+          if (force || icon !== lastPlayIcon) {
+            playBtn.textContent = icon;
+            lastPlayIcon = icon;
+            playBtn.setAttribute('aria-label',
+              timerState === 'running' ? 'Pausar cronômetro' :
+              timerState === 'waiting' ? 'Cancelar espera do cronômetro' :
+              timerState === 'expired' ? 'Reiniciar e iniciar cronômetro' :
+              'Iniciar cronômetro');
+          }
+          timerBtn.classList.toggle('is-expired', timerState === 'expired' && !alarmSilenced);
+          timerBtn.classList.toggle('is-expired-quiet', timerState === 'expired' && alarmSilenced);
+          timerBtn.setAttribute('aria-label',
+            'Cronômetro: ' + text + ', ' + (status || 'Pronto') +
+            (timerState === 'expired' && !alarmSilenced ? '. Toque para silenciar o alarme' : ''));
+        }
+
+        function resetTimerReady() {
+          stopAlarmSound();
+          vibrate(0);
+          alarmSilenced = false;
+          timerState = 'ready';
+          remainingMs = state.timerSeconds * 1000;
+          updateTimerUI(true);
+        }
+
+        /* Botão de reset (↺): volta ao tempo cheio e já começa a
+           contar na hora, sem precisar apertar o play depois. */
+        function restartTimerAndStart() {
+          stopAlarmSound();
+          vibrate(0);
+          alarmSilenced = false;
+          remainingMs = state.timerSeconds * 1000;
+          timerState = 'running';
+          endAt = Date.now() + remainingMs;
+          updateTimerUI(true);
+        }
+
+        function timerOnPoint() {
+          stopAlarmSound();
+          vibrate(0);
+          alarmSilenced = false;
+          timerState = 'waiting';
+          remainingMs = state.timerSeconds * 1000;
+          waitEndsAt = Date.now() + WAIT_MS;
+          updateTimerUI(true);
+        }
+
+        function expireTimer() {
+          timerState = 'expired';
+          remainingMs = 0;
+          alarmSilenced = false;
+          updateTimerUI(true);
+          playAlarm();
+          vibrate([220, 110, 220, 110, 220, 220, 440]);
+        }
+
+        function tickTimer() {
+          var now = Date.now();
+          if (timerState === 'waiting' && now >= waitEndsAt) {
+            timerState = 'running';
+            endAt = waitEndsAt + state.timerSeconds * 1000;
+            if (now >= endAt) { expireTimer(); return; }
+            updateTimerUI(true);
+          } else if (timerState === 'running' && now >= endAt) {
+            expireTimer();
+            return;
+          }
+          if (timerState === 'waiting' || timerState === 'running') updateTimerUI(false);
+        }
+        window.setInterval(tickTimer, 100);
+        document.addEventListener('visibilitychange', tickTimer);
+
+        playBtn.addEventListener('click', function () {
+          var now = Date.now();
+          if (timerState === 'ready') {
+            timerState = 'running';
+            endAt = now + remainingMs;
+          } else if (timerState === 'waiting') {
+            // Cancela a espera: fica parado no tempo cheio.
+            timerState = 'paused';
+            remainingMs = state.timerSeconds * 1000;
+          } else if (timerState === 'running') {
+            remainingMs = Math.max(0, endAt - now);
+            timerState = 'paused';
+          } else if (timerState === 'paused') {
+            timerState = 'running';
+            endAt = now + remainingMs;
+          } else if (timerState === 'expired') {
+            stopAlarmSound();
+            vibrate(0);
+            alarmSilenced = false;
+            remainingMs = state.timerSeconds * 1000;
+            timerState = 'running';
+            endAt = now + remainingMs;
+          }
+          updateTimerUI(true);
+        });
+
+        restartBtn.addEventListener('click', restartTimerAndStart);
+
+        timerBtn.addEventListener('click', function () {
+          if (timerState === 'expired' && !alarmSilenced) silenceAlarm();
+        });
+
+        /* ---------- Ajuste do cronômetro ---------- */
+        function renderTimerAdjust() {
+          $('timerAdjustBig').textContent = formatTime(state.timerSeconds);
+          $('timerMinusBtn').disabled = state.timerSeconds <= TIMER_MIN;
+          $('timerPlusBtn').disabled = state.timerSeconds >= TIMER_MAX;
+          shortcutBtns.forEach(function (item) {
+            item.btn.classList.toggle('selected', item.seconds === state.timerSeconds);
+            item.btn.setAttribute('aria-pressed', item.seconds === state.timerSeconds ? 'true' : 'false');
+          });
+        }
+        function setTimerSeconds(seconds) {
+          var clamped = Math.min(TIMER_MAX, Math.max(TIMER_MIN, Math.round(seconds)));
+          state.timerSeconds = clamped;
+          save();
+          resetTimerReady(); // ajustar reinicia no tempo cheio, parado
+          renderTimerAdjust();
+          render(false, null);
+        }
+        $('timerMinusBtn').addEventListener('click', function () { setTimerSeconds(state.timerSeconds - 15); });
+        $('timerPlusBtn').addEventListener('click', function () { setTimerSeconds(state.timerSeconds + 15); });
+
+        /* ---------- Janelas ---------- */
+        var panels = {
+          settings: $('panelSettings'),
+          colors: $('panelColors'),
+          teams: $('panelTeams'),
+          timer: $('panelTimer'),
+          confirm: $('panelConfirm')
+        };
+        var currentPanel = null;
+        var closeTimerId = null;
+
+        function openPanel(name) {
+          currentPanel = name;
+          var sheetTitles = {
+            settings: 'Ajustes',
+            colors: 'Cores',
+            teams: 'Equipes',
+            timer: 'Ajustar cronômetro',
+            confirm: $('confirmTitle').textContent
+          };
+          $('sheet').setAttribute('aria-label', sheetTitles[name] || 'Janela');
+          Object.keys(panels).forEach(function (key) {
+            panels[key].hidden = key !== name;
+          });
+          if (closeTimerId) { window.clearTimeout(closeTimerId); closeTimerId = null; }
+          overlayEl.classList.add('open');
+          var firstBtn = panels[name].querySelector('button:not([disabled])');
+          if (firstBtn) {
+            window.setTimeout(function () {
+              try { firstBtn.focus({ preventScroll: true }); } catch (e) { firstBtn.focus(); }
+            }, 60);
+          }
+        }
+        function closeSheet() {
+          currentPanel = null;
+          overlayEl.classList.remove('open');
+          if (closeTimerId) window.clearTimeout(closeTimerId);
+          closeTimerId = window.setTimeout(function () {
+            Object.keys(panels).forEach(function (key) { panels[key].hidden = true; });
+          }, 300);
+        }
+
+        settingsBtn.addEventListener('click', function () { openPanel('settings'); });
+        $('openColorsBtn').addEventListener('click', function () {
+          colorsWarningEl.textContent = '';
+          openPanel('colors');
+        });
+        $('openTeamsBtn').addEventListener('click', function () {
+          openPanel('teams');
+        });
+        $('openTimerBtn').addEventListener('click', function () {
+          renderTimerAdjust();
+          openPanel('timer');
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (btn) {
+          btn.addEventListener('click', closeSheet);
+        });
+        overlayEl.addEventListener('click', function (event) {
+          if (event.target === overlayEl) {
+            if (currentPanel === 'confirm') cancelConfirm();
+            else closeSheet();
+          }
+        });
+        document.addEventListener('keydown', function (event) {
+          if (event.key === 'Escape' && currentPanel) {
+            if (currentPanel === 'confirm') cancelConfirm();
+            else closeSheet();
+          }
+        });
+
+        /* ---------- Confirmação (só o "Zerar tudo", agora na linha
+           do Desfazer e Ajustes, no canto oposto) ---------- */
+        var pendingConfirm = null; // { returnTo }
+
+        $('zeroAllBtn').addEventListener('click', function () {
+          pendingConfirm = { returnTo: null }; // veio do topo: cancelar só fecha
+          $('confirmTitle').textContent = 'Zerar tudo?';
+          $('confirmMessage').textContent =
+            'Zerar o placar de todas as cores e o cronômetro, que volta ao tempo cheio parado? Dá para desfazer os pontos depois.';
+          $('confirmOkLabel').textContent = 'Zerar tudo';
+          openPanel('confirm');
+        });
+        function cancelConfirm() {
+          var returnTo = pendingConfirm && pendingConfirm.returnTo;
+          pendingConfirm = null;
+          if (returnTo) openPanel(returnTo);
+          else closeSheet();
+        }
+        $('confirmCancelBtn').addEventListener('click', cancelConfirm);
+        $('confirmOkBtn').addEventListener('click', function () {
+          if (!pendingConfirm) { closeSheet(); return; }
+          pendingConfirm = null;
+          closeSheet();
+          zeroAll();
+        });
+
+        /* ---------- Início ---------- */
+        syncRaceCamera();
+        render(false, null);
+        renderTimerAdjust();
+        resetTimerReady();
+      })();
+    </script>
+  </body>
+</html>

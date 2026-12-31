@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biobit Lab</title>
+<meta name="description" content="Projetos de Luciane e João Paulo: CF Master, EuDia, Minhas Gorduxinhas, Paedeia e apps para jogos de mesa.">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="Biobit Lab">
+<meta property="og:description" content="Projetos de Luciane e João Paulo.">
+<meta property="og:type" content="website">
+<!-- Endereço completo: trocar quando o portal sair de /landing. -->
+<meta property="og:image" content="https://biobitlab.com.br/landing/img/compartilhar.png">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fontes/host-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+<script type="module" src="js/fundo.js"></script>
+</head>
+<body>
+
+<header class="abertura" id="abertura">
+  <canvas id="lado-luciane" aria-hidden="true"></canvas>
+  <canvas id="lado-joao" aria-hidden="true"></canvas>
+  <nav aria-label="Principal">
+    <a href="#projetos">Projetos</a>
+    <a href="fun/">Jogos</a>
+    <a href="#contato">Contato</a>
+  </nav>
+  <h1>Biobit Lab</h1>
+  <div class="nomes">
+    <span>Luciane</span>
+    <button id="trocar" type="button" aria-label="Trocar a animação do fundo" title="Trocar a animação">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.500 8A7 7 0 0 0 4.200 6.200M3.500 12a7 7 0 0 0 12.300 1.800M4 2.700v3.700h3.700M16 17.300v-3.700h-3.700"/></svg>
+    </button>
+    <span>João Paulo</span>
+  </div>
+</header>
+
+<main>
+  <section class="projetos" id="projetos" aria-label="Projetos">
+    <a class="projeto" href="https://biobitlab.com.br/">
+      <div class="palco" style="background: #eef3f6"><div class="celular"><img src="img/cf-master.webp" width="360" height="811" alt="Tela do CF Master com a programação mensal do box"></div></div>
+      <h2>CF Master</h2>
+    </a>
+    <a class="projeto" href="https://vidastatus.app/">
+      <div class="palco" style="background: #f4f2ef"><div class="celular"><img src="img/eudia.webp" width="356" height="810" alt="Tela do EuDia com o resumo dos hábitos do ciclo"></div></div>
+      <h2>EuDia</h2>
+    </a>
+    <!-- Ainda sem endereço. Quando tiver, trocar <div class="projeto"> por <a class="projeto" href="…">. -->
+    <div class="projeto">
+      <div class="palco" style="background: #eff4ef"><div class="celular"><img src="img/minhas-gorduxinhas.webp" width="640" height="1441" loading="lazy" alt="Tela do jogo Minhas Gorduxinhas com uma suculenta na mesa da cozinha"></div></div>
+      <h2>Minhas Gorduxinhas</h2>
+    </div>
+    <a class="projeto" href="https://paedeia.com.br/">
+      <div class="palco largo" style="background: #f1f2f4"><div class="navegador"><img src="img/paedeia.webp" width="1235" height="938" loading="lazy" alt="Página inicial da Paedeia"></div></div>
+      <h2>Paedeia</h2>
+    </a>
+  </section>
+
+  <div class="jogos">
+    <a href="fun/"><span>Jogos de mesa</span><svg width="32" height="16" viewBox="0 0 32 16" fill="none" stroke="currentColor" stroke-width="1.800" aria-hidden="true"><path d="M0 8h30M23 1l7 7-7 7"/></svg></a>
+  </div>
+</main>
+
+<footer id="contato">
+  <div><strong>Luciane</strong><a href="mailto:lumagri%2Bbiobitlab@gmail.com">lumagri+biobitlab@gmail.com</a></div>
+  <div><strong>João Paulo</strong><a href="mailto:jpsoares106%2Bbiobitlab@gmail.com">jpsoares106+biobitlab@gmail.com</a></div>
+</footer>
+
+</body>
+</html>
